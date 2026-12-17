@@ -28,7 +28,7 @@ describe('fight', () => {
     enemy.ai.move = 0;
     enemy.ai.punch = false;
     run(m, FIGHTER.punchHitAt + 0.05, press({ punch: true }));
-    expect(enemy.hp).toBeLessThan(FIGHTER.maxHp);
+    expect(enemy.hp).toBeLessThan(enemy.maxHp);
   });
 
   it('a punch out of range does nothing', () => {
@@ -41,7 +41,7 @@ describe('fight', () => {
     }
     me.x = 200;
     run(m, 0.3, press({ punch: true }));
-    expect(sideFighters(m, 'B').every((f) => f.hp === FIGHTER.maxHp)).toBe(true);
+    expect(sideFighters(m, 'B').every((f) => f.hp === f.maxHp)).toBe(true);
   });
 
   it('hands control to a teammate when the player is knocked out', () => {

@@ -336,10 +336,11 @@ a.btn {
 /* Pause button and controls card */
 .pause {
   position: absolute;
-  top: 12px;
+  bottom: 12px;
   left: 50%;
-  transform: translateX(-50%) translateY(54px);
+  transform: translateX(-50%);
   min-width: 44px;
+  z-index: 3;
 }
 
 #pause-screen {
@@ -387,5 +388,86 @@ a.btn {
   .controls th,
   .controls td {
     padding: 2px 6px;
+  }
+}
+
+/* Title-screen pickers */
+.picker {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  max-width: 640px;
+}
+
+.picker legend {
+  font-family: var(--display);
+  font-size: 20px;
+  color: var(--paper);
+  text-shadow: 2px 2px 0 var(--ink);
+  margin: 0 auto 6px;
+}
+
+.pick input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pick-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 250px;
+  padding: 8px 12px;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.pick-card b {
+  font-family: var(--display);
+  font-size: 22px;
+  letter-spacing: 0.5px;
+}
+
+.pick-card small {
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.pick input:checked + .pick-card {
+  background: var(--yellow);
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.pick input:focus-visible + .pick-card {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+
+@media (max-height: 500px) {
+  .pick-card {
+    width: 200px;
+    padding: 4px 8px;
+  }
+
+  .pick-card b {
+    font-size: 17px;
+  }
+
+  .pick-card small {
+    font-size: 11px;
+  }
+
+  .picker legend {
+    font-size: 15px;
+    margin-bottom: 2px;
   }
 }

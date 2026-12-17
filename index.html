@@ -14,8 +14,19 @@
       <section id="title-screen" class="overlay" aria-labelledby="title-heading">
         <h1 id="title-heading" class="logo">LAFDA!</h1>
         <p class="tagline">Kandha takraya. Ab toh lafda hoga.</p>
+        <fieldset class="picker" aria-label="Fighting style">
+          <legend>Kaise ladoge?</legend>
+          <label class="pick">
+            <input type="radio" name="style" value="brawler" checked />
+            <span class="pick-card"><b>HAATH SE</b><small>Up close: punch-punch-kick, flying kicks, brick in the fist when angry</small></span>
+          </label>
+          <label class="pick">
+            <input type="radio" name="style" value="thrower" />
+            <span class="pick-card"><b>DIMAAG SE</b><small>Stay away: quick, cheap throws and faster feet, weaker punches</small></span>
+          </label>
+        </fieldset>
         <button id="start-btn" class="btn btn-primary" type="button">Start lafda</button>
-        <p class="hint kbd-hint">WASD move · J punch · hold K, release to throw · Shift or double-tap to dodge · L weapon · B bhai</p>
+        <p class="hint kbd-hint">A D move · J punch · K throw (hold to set range) · Shift or double-tap to dodge · L weapon · B bhai</p>
         <p class="hint rotate-hint">Phone ghuma ke khelo: landscape mein bada lafda.</p>
       </section>
 
@@ -29,10 +40,9 @@
             <thead><tr><th>Action</th><th>Keyboard</th><th>Touch</th></tr></thead>
             <tbody>
               <tr><td>Move</td><td>A D (or ← →)</td><td>◀ ▶</td></tr>
-              <tr><td>Walk up / down the street</td><td>W S (or ↑ ↓)</td><td></td></tr>
-              <tr><td>Punch</td><td>J or Space</td><td>PUNCH</td></tr>
-              <tr><td>Throw: hold to charge, release</td><td>K</td><td>THROW</td></tr>
-              <tr><td>Dodge</td><td>Shift or double-tap</td><td>DODGE</td></tr>
+              <tr><td>Punch (Haath se: 3rd quick punch is a kick)</td><td>J or Space</td><td>PUNCH</td></tr>
+              <tr><td>Throw: tap = auto-aim, hold = set range</td><td>K</td><td>THROW</td></tr>
+              <tr><td>Dodge (Haath se: punch mid-dodge = flying kick)</td><td>Shift or double-tap</td><td>DODGE</td></tr>
               <tr><td>Switch weapon</td><td>L or Q</td><td>weapon</td></tr>
               <tr><td>Call bhai (max 3)</td><td>B</td><td>BHAI</td></tr>
               <tr><td>Pause / resume</td><td>Esc or P</td><td>II</td></tr>
@@ -69,7 +79,7 @@
         <div class="pad right">
           <button class="tbtn" id="bhai-btn" data-key="bhai" type="button" tabindex="-1">BHAI<span class="count">×3</span></button>
           <button class="tbtn" id="weapon-btn" data-key="cycle" type="button" tabindex="-1">Chappal</button>
-          <button class="tbtn big" data-key="throw" type="button" tabindex="-1">THROW<span class="count">hold</span></button>
+          <button class="tbtn big" data-key="throw" type="button" tabindex="-1">THROW</button>
           <button class="tbtn big" data-key="punch" type="button" tabindex="-1">PUNCH</button>
         </div>
       </div>

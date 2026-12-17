@@ -1,12 +1,13 @@
 import { updateArrival } from './bhai';
 import { ALLY_TUNING, BOT_TUNING, botInput } from './bot';
-import { resolvePunch, updateKo } from './combat';
+import { resolveMelee, updateKo } from './combat';
 import { ARENA_MAX, ARENA_MIN, FIGHTER } from './constants';
 import { enemySide, isActive, isAlive, nearestEnemy, sideFighters } from './fighters';
-import { aimLanding, chargeDamage } from './aim';
+import { aimLanding, chargeDamage, idealPower } from './aim';
 import { launch } from './projectiles';
 import { SPACING } from './spacing';
-import type { Fighter, FighterInput, Match, PlayerInput, SideId } from './types';
+import { COMBO_WINDOW, MELEE, STYLES } from './moves';
+import type { Fighter, FighterInput, Match, MeleeId, PlayerInput, SideId } from './types';
 import { currentWeapon, isUnlocked, weapon } from './weapons';
 
 /** How long after the last knockout the match waits before showing results. */
@@ -23,13 +24,16 @@ export function inputFor(m: Match, f: Fighter, dt: number, player: PlayerInput, 
 
 /** Hold throw to charge, release to throw with that charge. */
 function playerInput(m: Match, f: Fighter, player: PlayerInput): FighterInput {
-  const base = { move: player.move, lane: player.lane, punch: player.punch, throw: null, dodge: player.dodge };
+  const base = { move: player.move, punch: player.punch, throw: null, dodge: player.dodge };
   if (player.throw) {
     if (f.charge === null && f.throwCd <= 0 && canAct(f)) f.charge = 0;
     return { ...base, punch: false, charging: f.charge !== null };
   }
   if (f.charge !== null) {
-    const power = f.charge;
+    // A quick tap auto-aims; holding sets the range by hand.
+    const tapped = f.charge * FIGHTER.chargeTime * STYLES[f.style].chargeTimeScale < FIGHTER.tapThrow;
+    const target = nearestEnemy(m, f);
+    const power = tapped && target ? idealPower(f.x, target.x) : f.charge;
     f.charge = null;
     return { ...base, throw: currentWeapon(m.sides.A).id, throwPower: power };
   }
@@ -38,7 +42,20 @@ function playerInput(m: Match, f: Fighter, player: PlayerInput): FighterInput {
 
 const canAct = (f: Fighter): boolean => f.state === 'idle' || f.state === 'walk';
 
+function startMove(f: Fighter, id: MeleeId): void {
+  f.state = id;
+  f.stateT = 0;
+  f.punchPending = true;
+  if (id === 'punch') f.punchCd = MELEE.punch.cooldown;
+  else {
+    f.kickCd = MELEE[id].cooldown;
+    f.punchCd = Math.max(f.punchCd, 0.3);
+    f.combo = 0;
+  }
+}
+
 function startAction(m: Match, f: Fighter, input: FighterInput): boolean {
+  const style = STYLES[f.style];
   if (input.dodge && f.dodgeCd <= 0) {
     f.state = 'dodge';
     f.stateT = 0;
@@ -52,17 +69,39 @@ function startAction(m: Match, f: Fighter, input: FighterInput): boolean {
     f.stateT = 0;
     f.throwPending = input.throw;
     f.throwPower = input.throwPower ?? 1;
-    f.throwCd = weapon(input.throw).cooldown;
+    f.throwCd = weapon(input.throw).cooldown * style.throwCdScale;
+    return true;
+  }
+  if (input.melee && f.kickCd <= 0) {
+    startMove(f, input.melee);
     return true;
   }
   if (input.punch && f.punchCd <= 0) {
-    f.state = 'punch';
-    f.stateT = 0;
-    f.punchCd = FIGHTER.punchCooldown;
-    f.punchPending = true;
+    // Chained punches build a combo; a brawler's third is a kick.
+    const chained = f.comboT < COMBO_WINDOW;
+    if (style.kicks && chained && f.combo >= 2 && f.kickCd <= 0) {
+      startMove(f, 'kick');
+      return true;
+    }
+    f.combo = chained ? f.combo + 1 : 1;
+    f.comboT = 0;
+    startMove(f, 'punch');
     return true;
   }
   return false;
+}
+
+/** Plays a punch, kick or flying kick: lunge, then at most one hit inside its window. */
+function playMelee(m: Match, f: Fighter, id: MeleeId, target: Fighter | null, dt: number): void {
+  const move = MELEE[id];
+  if (move.lunge > 0 && f.stateT < move.hitTo) {
+    const blocked = target && (target.x - f.x) * f.facing < SPACING.enemy;
+    if (!blocked) f.x += f.facing * move.lunge * dt;
+  }
+  if (f.punchPending && f.stateT >= move.hitFrom) {
+    if (resolveMelee(m, f, id) || f.stateT >= move.hitTo) f.punchPending = false;
+  }
+  if (f.stateT >= move.duration) f.state = 'idle';
 }
 
 export function updateFighter(m: Match, f: Fighter, input: FighterInput, dt: number): void {
@@ -74,7 +113,10 @@ export function updateFighter(m: Match, f: Fighter, input: FighterInput, dt: num
   f.punchCd = Math.max(0, f.punchCd - dt);
   f.throwCd = Math.max(0, f.throwCd - dt);
   f.dodgeCd = Math.max(0, f.dodgeCd - dt);
-  if (f.charge !== null && input.charging) f.charge = Math.min(1, f.charge + dt / FIGHTER.chargeTime);
+  f.kickCd = Math.max(0, f.kickCd - dt);
+  f.comboT += dt;
+  const style = STYLES[f.style];
+  if (f.charge !== null && input.charging) f.charge = Math.min(1, f.charge + dt / (FIGHTER.chargeTime * style.chargeTimeScale));
 
   if (f.state === 'ko') {
     updateKo(m, f, dt);
@@ -90,15 +132,13 @@ export function updateFighter(m: Match, f: Fighter, input: FighterInput, dt: num
   let move = 0;
   if (f.state === 'hurt') {
     if (f.stateT >= FIGHTER.hurtTime) f.state = 'idle';
-  } else if (f.state === 'punch') {
-    if (f.punchPending && f.stateT >= FIGHTER.punchHitAt) {
-      f.punchPending = false;
-      resolvePunch(m, f);
-    }
-    if (f.stateT >= FIGHTER.punchDuration) f.state = 'idle';
+  } else if (f.state === 'punch' || f.state === 'kick' || f.state === 'flykick') {
+    playMelee(m, f, f.state, target, dt);
   } else if (f.state === 'dodge') {
     f.x += f.dodgeDir * FIGHTER.dodgeSpeed * dt;
-    if (f.stateT >= FIGHTER.dodgeTime) f.state = 'idle';
+    // A brawler punching mid-dodge turns it into a flying kick at the enemy.
+    if (input.punch && style.kicks && f.kickCd <= 0 && f.stateT > 0.06) startMove(f, 'flykick');
+    else if (f.stateT >= FIGHTER.dodgeTime) f.state = 'idle';
   } else if (f.state === 'throw') {
     if (f.throwPending && f.stateT >= FIGHTER.throwReleaseAt) {
       const landX = aimLanding(f.x, f.facing, target ? target.x : null, f.throwPower);
@@ -111,15 +151,11 @@ export function updateFighter(m: Match, f: Fighter, input: FighterInput, dt: num
     move = input.move;
     // Do not walk through the nearest enemy.
     if (target && move === f.facing && Math.abs(target.x - f.x) < SPACING.enemy) move = 0;
-    f.state = move !== 0 || input.lane ? 'walk' : 'idle';
+    f.state = move !== 0 ? 'walk' : 'idle';
   }
 
-  if (input.lane && (f.state === 'idle' || f.state === 'walk')) {
-    f.depth = Math.min(FIGHTER.maxDepth, Math.max(FIGHTER.minDepth, f.depth + input.lane * FIGHTER.laneSpeed * dt));
-    if (move === 0) f.walkPhase += dt * 10;
-  }
   if (move !== 0) f.walkPhase += dt * (f.charge !== null ? 7 : 12);
-  f.x += (move * FIGHTER.speed * (f.charge !== null ? 0.45 : 1) + f.vx) * dt;
+  f.x += (move * FIGHTER.speed * style.speedScale * (f.charge !== null ? 0.45 : 1) + f.vx) * dt;
   f.vx *= Math.exp(-9 * dt);
   f.x = Math.min(ARENA_MAX, Math.max(ARENA_MIN, f.x));
 }

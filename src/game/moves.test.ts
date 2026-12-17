@@ -71,10 +71,10 @@ describe('charged throws', () => {
     const m = quietMatch();
     const me = m.fighters.find((f) => f.id === m.controlledId)!;
     me.x = 300;
-    run(m, 0.4, press({ throw: true, move: 1 }));
+    run(m, 0.22, press({ throw: true, move: 1 }));
     expect(me.charge).toBeGreaterThan(0.4);
     expect(me.charge).toBeLessThan(0.6);
-    expect(me.x - 300).toBeLessThan(FIGHTER.speed * 0.4 * 0.6);
+    expect(me.x - 300).toBeLessThan(FIGHTER.speed * 0.22 * 0.6);
     expect(m.projectiles).toHaveLength(0);
     run(m, 0.05, IDLE);
     runUntil(m, (x) => x.projectiles.length > 0, 1);

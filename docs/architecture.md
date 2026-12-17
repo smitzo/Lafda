@@ -22,7 +22,7 @@ nothing from the other layers, which is what makes it testable in Node.
 |---|---|
 | `match.ts` | State machine `title -> intro -> fight -> event -> over`, one `stepMatch` per tick |
 | `intro.ts` | The signature walk/bump/lines/slam timeline, a pure function of time and variation |
-| `fight.ts` | Per-fighter update: movement and lanes, punch, charged throw, dodge, hurt, KO, control hand-off |
+| `fight.ts` | Per-fighter update: movement, punch/kick/flying kick, charged throw, dodge, hurt, KO, control hand-off |
 | `aim.ts` | Pure throw math shared by physics and the aim preview: landing spot from charge, damage scale, arc |
 | `damage.ts` | Damage stage (0–4) as a pure function of health; per-fighter mark offsets |
 | `combat.ts` | Hits, knockouts and explosions (damage falloff, side filtering) |
@@ -56,8 +56,6 @@ Adding a weapon is a data change in `weapons.ts` plus a drawing case in
   cannot drift from it.
 - A dodging fighter is untouchable for `FIGHTER.dodgeInvuln`; any hit cancels a
   throw being charged.
-- Lane movement (W/S) only changes depth for drawing and crowding; hits are
-  decided on the x axis, so lanes never make a fighter unreachable.
 - Reduced motion disables shake, intro zoom and the slam scale, softens the nuke
   flash and keeps the police siren steady instead of flashing.
 

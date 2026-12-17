@@ -12,6 +12,29 @@ export interface ScreenHandlers {
   onRestart: () => void;
 }
 
+/** Reads a radio group on the title screen, remembering the last choice between visits. */
+export function readPick<T extends string>(name: string, allowed: readonly T[], fallback: T): T {
+  const checked = document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value as T | undefined;
+  const value = checked && allowed.includes(checked) ? checked : fallback;
+  try {
+    localStorage.setItem(`lafda.pick.${name}`, value);
+  } catch {
+    /* storage unavailable */
+  }
+  return value;
+}
+
+/** Restores remembered title-screen choices. */
+export function restorePicks(): void {
+  for (const input of document.querySelectorAll<HTMLInputElement>('.picker input[type="radio"]')) {
+    try {
+      if (localStorage.getItem(`lafda.pick.${input.name}`) === input.value) input.checked = true;
+    } catch {
+      return;
+    }
+  }
+}
+
 export interface Screens {
   start: () => void;
   rematch: () => void;

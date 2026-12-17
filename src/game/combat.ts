@@ -2,7 +2,8 @@ import { addAnger, ANGER } from './anger';
 import { FIGHTER, GROUND_Y, PALETTE } from './constants';
 import { spawnDust, spawnHitWord, spawnStars, spawnText } from './effects';
 import { enemySide, isActive } from './fighters';
-import type { Fighter, Match, SideId } from './types';
+import { armedWith, MELEE, STYLES } from './moves';
+import type { Fighter, Match, MeleeId, SideId } from './types';
 
 export interface HitOptions {
   knockback?: number;
@@ -74,19 +75,28 @@ export function updateKo(m: Match, f: Fighter, dt: number): void {
   }
 }
 
-/** Resolves a punch at the moment its fist lands. */
-export function resolvePunch(m: Match, f: Fighter): void {
+/** Resolves a close-combat hit. Returns true if it connected. */
+export function resolveMelee(m: Match, f: Fighter, id: MeleeId): boolean {
+  const move = MELEE[id];
   let target: Fighter | null = null;
   let best = Infinity;
   for (const o of m.fighters) {
-    if (o.side === f.side || !isActive(o)) continue;
+    if (o.side === f.side || !isActive(o) || isDodging(o)) continue;
     const ahead = (o.x - f.x) * f.facing;
-    if (ahead >= -6 && ahead <= FIGHTER.punchRange + FIGHTER.bodyW / 2 && ahead < best) {
+    if (ahead >= -6 && ahead <= move.range + FIGHTER.bodyW / 2 && ahead < best) {
       best = ahead;
       target = o;
     }
   }
-  if (target) applyHit(m, target, FIGHTER.punchDamage, f.facing);
+  if (!target) return false;
+  const armed = armedWith(m, f);
+  const base = id === 'punch' ? move.damage * STYLES[f.style].punchScale : move.damage;
+  applyHit(m, target, base + (armed?.bonus ?? 0), f.facing, {
+    knockback: move.knockback,
+    shake: move.shake,
+    word: armed?.word ?? move.word ?? true,
+  });
+  return true;
 }
 
 export interface Blast {

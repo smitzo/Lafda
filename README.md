@@ -27,13 +27,14 @@ npm run test:e2e                 # desktop + phone smoke tests on the build
 
 ## Controls
 
+Before the fight, pick a style: **Haath se** (hand-to-hand: tougher, kicks, a stone and then a brick in the fist as anger rises) or **Dimaag se** (stay away: faster, cheaper throws, quicker feet, weaker punches).
+
 | Action | Keyboard | Touch |
 |---|---|---|
 | Move left / right | A D or ← → | ◀ ▶ |
-| Walk up / down the street | W S or ↑ ↓ | |
-| Punch | J or Space | PUNCH |
-| Throw: hold to charge, release to throw (more charge = farther and harder) | K | THROW |
-| Dodge (short dash, briefly untouchable) | Shift, or double-tap a direction | DODGE |
+| Punch (Haath se: the 3rd quick punch is a kick) | J or Space | PUNCH |
+| Throw: tap to auto-aim at the nearest enemy, or hold to set the range (more charge = farther and harder) | K | THROW |
+| Dodge (short dash, briefly untouchable; Haath se: punch mid-dodge for a flying kick) | Shift, or double-tap a direction | DODGE |
 | Switch weapon | L or Q | weapon button |
 | Call bhai (max 3) | B | BHAI |
 | Skip intro (after the first time) | Enter or Space | Skip |

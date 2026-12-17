@@ -1,16 +1,18 @@
 import { FIGHTER } from './constants';
 import { makeLook } from './look';
+import { STYLES } from './moves';
 import type { Rng } from './rng';
-import type { Build, Fighter, Match, SideId } from './types';
+import type { Build, Fighter, Match, SideId, Style } from './types';
 
 export interface FighterOptions {
   x?: number;
   maxHp?: number;
+  style?: Style;
   build?: Build;
 }
 
 export function createFighter(id: number, side: SideId, name: string, rng: Rng, opts: FighterOptions = {}): Fighter {
-  const maxHp = opts.maxHp ?? FIGHTER.maxHp;
+  const maxHp = Math.round((opts.maxHp ?? FIGHTER.maxHp) * STYLES[opts.style ?? 'brawler'].hpScale);
   return {
     id,
     side,
@@ -32,13 +34,17 @@ export function createFighter(id: number, side: SideId, name: string, rng: Rng, 
     charge: null,
     dodgeCd: 0,
     dodgeDir: 1,
+    style: opts.style ?? 'brawler',
+    combo: 0,
+    comboT: 0,
+    kickCd: 0,
     isBhai: false,
     arrival: null,
     walkPhase: 0,
     koY: 0,
     koVy: 0,
     koAngle: 0,
-    ai: { thinkT: 0, move: 0, punch: false, throw: null, dodge: false, gap: rng.range(40, 54) },
+    ai: { thinkT: 0, move: 0, punch: false, throw: null, dodge: false, melee: null, gap: rng.range(40, 54) },
   };
 }
 

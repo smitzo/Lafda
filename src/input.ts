@@ -1,18 +1,14 @@
 import type { PlayerInput } from './game/types';
 
 /** Logical buttons shared by keyboard and touch. Hold buttons are read each step; tap buttons fire once. */
-export type HoldKey = 'left' | 'right' | 'up' | 'down' | 'punch' | 'throw';
+export type HoldKey = 'left' | 'right' | 'punch' | 'throw';
 export type TapKey = 'skip' | 'rematch' | 'start' | 'cycle' | 'bhai' | 'dodge' | 'pause' | 'cameo';
 
 const KEY_MAP: Record<string, HoldKey | TapKey> = {
   KeyA: 'left',
   KeyD: 'right',
-  KeyW: 'up',
-  KeyS: 'down',
   ArrowLeft: 'left',
   ArrowRight: 'right',
-  ArrowUp: 'up',
-  ArrowDown: 'down',
   KeyJ: 'punch',
   Space: 'punch',
   KeyK: 'throw',
@@ -27,7 +23,7 @@ const KEY_MAP: Record<string, HoldKey | TapKey> = {
   KeyR: 'rematch',
 };
 
-const HOLD_KEYS = new Set<string>(['left', 'right', 'up', 'down', 'punch', 'throw']);
+const HOLD_KEYS = new Set<string>(['left', 'right', 'punch', 'throw']);
 
 /** Two presses of the same direction within this window dodge that way. */
 const DOUBLE_TAP_MS = 260;
@@ -119,10 +115,8 @@ export class Input {
   read(): PlayerInput {
     const down = (k: HoldKey): boolean => this.held.has(k) || this.pressedOnce.has(k);
     const move = (down('right') ? 1 : 0) - (down('left') ? 1 : 0);
-    const lane = (down('down') ? 1 : 0) - (down('up') ? 1 : 0);
     const input = {
       move: move as -1 | 0 | 1,
-      lane: lane as -1 | 0 | 1,
       punch: down('punch'),
       throw: down('throw'),
       cycle: this.consume('cycle'),

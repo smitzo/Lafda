@@ -45,7 +45,7 @@ export function callBhai(m: Match, side: SideId): Fighter | null {
   const style = m.rng.pick(STYLES);
   const fromX = side === 'A' ? -90 : 1050;
   const toX = landingSpot(m, side);
-  const f = createFighter(m.nextId++, side, m.rng.pick(BHAI_NAMES), m.rng, { x: fromX, maxHp: BHAI.hp, build: 'bhai' });
+  const f = createFighter(m.nextId++, side, m.rng.pick(BHAI_NAMES), m.rng, { x: fromX, maxHp: BHAI.hp, build: 'bhai', style: 'brawler' });
   f.isBhai = true;
   // Spread bhais across depth lanes so a crowd still reads as separate people.
   f.depth = [-20, 22, 2][(s.bhaisCalled - 1) % 3];

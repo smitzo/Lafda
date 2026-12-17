@@ -1,11 +1,14 @@
 import './style.css';
 import { GAME_SPEED, STEP } from './game/constants';
-import { createMatch, startIntro, stepMatch } from './game/match';
-import type { Match } from './game/types';
+import { createMatch, setPlayerStyle, startIntro, stepMatch } from './game/match';
+import { armedWith } from './game/moves';
+import type { Match, Style } from './game/types';
 import { Input } from './input';
 import { renderMatch } from './render/scene';
 import { fitCanvas } from './render/view';
-import { bindScreens } from './ui/screens';
+import { bindScreens, readPick, restorePicks } from './ui/screens';
+
+restorePicks();
 
 const SEEN_INTRO_KEY = 'lafda.seenIntro';
 const params = new URLSearchParams(location.search);
@@ -32,11 +35,13 @@ const seenIntro = (): boolean => {
 
 const screens = bindScreens({
   onStart: () => {
+    setPlayerStyle(match, readPick<Style>('style', ['brawler', 'thrower'], 'brawler'));
     startIntro(match);
     input.clearTaps();
   },
   onRematch: () => {
     match = createMatch(newSeed());
+    setPlayerStyle(match, readPick<Style>('style', ['brawler', 'thrower'], 'brawler'));
     startIntro(match);
     input.clearTaps();
   },
@@ -117,6 +122,12 @@ Object.defineProperty(window, '__lafda', {
     },
     get stats() {
       return { ...match.stats, flash: match.flash, projectiles: match.projectiles.length, arriving: match.fighters.filter((f) => f.arrival).length, bhaisCalledA: match.sides.A.bhaisCalled, fighters: match.fighters.length, cutscene: match.cutscene ? match.cutscene.t : -1, hero: heroStats() };
+    },
+    /** Fighter states plus 'armed' when any fist holds a stone or brick. */
+    get states() {
+      const list: string[] = match.fighters.map((f) => f.state);
+      if (match.fighters.some((f) => f.state !== 'ko' && armedWith(match, f))) list.push('armed');
+      return list;
     },
     get introLines() {
       return [match.intro.variation.line1, match.intro.variation.line2];

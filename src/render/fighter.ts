@@ -1,7 +1,9 @@
 import { FIGHTER, GROUND_Y, PALETTE } from '../game/constants';
 import { damageMarks, damageStage } from '../game/damage';
+import { flykickHeight, MELEE } from '../game/moves';
 import type { Fighter } from '../game/types';
 import { star } from './draw';
+import { drawWeapon } from './props';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -51,9 +53,9 @@ function drawDodgeStreaks(ctx: Ctx, f: Fighter, baseY: number): void {
 }
 
 /** Chappal under a foot, or a bare foot when it has been lost. */
-function foot(ctx: Ctx, x: number, chappal: boolean, skin: string): void {
+function foot(ctx: Ctx, x: number, chappal: boolean, skin: string, y = 0): void {
   ctx.beginPath();
-  ctx.ellipse(x + 4, -2, chappal ? 9 : 7, chappal ? 3.5 : 4, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + 4, y - 2, chappal ? 9 : 7, chappal ? 3.5 : 4, 0, 0, Math.PI * 2);
   ctx.fillStyle = chappal ? '#3A3A3A' : skin;
   ctx.fill();
   ctx.lineWidth = 2;
@@ -62,9 +64,9 @@ function foot(ctx: Ctx, x: number, chappal: boolean, skin: string): void {
 }
 
 /** Ragged hole at the knee of the front leg showing skin. */
-function tornKnee(ctx: Ctx, hipX: number, hipY: number, footX: number, skin: string): void {
+function tornKnee(ctx: Ctx, hipX: number, hipY: number, footX: number, skin: string, footY = 0): void {
   const kx = (hipX + footX) / 2;
-  const ky = hipY / 2;
+  const ky = (hipY + footY) / 2;
   ctx.beginPath();
   ctx.moveTo(kx - 5, ky - 4);
   ctx.lineTo(kx - 1, ky - 6);
@@ -155,6 +157,8 @@ function sleeve(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, color:
 export interface FighterDrawOptions {
   highlight?: boolean;
   time: number;
+  /** Rage-armed fist: what the fighter holds while brawling. */
+  armed?: 'stone' | 'brick' | null;
 }
 
 /** Draws one cartoon fighter in world space. Facing right is the canonical pose; left is mirrored. */
@@ -175,8 +179,12 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
   const dodging = f.state === 'dodge';
   if (dodging) drawDodgeStreaks(ctx, f, baseY);
 
+  const kicking = f.state === 'kick';
+  const flying = f.state === 'flykick';
   ctx.save();
-  ctx.translate(f.x, baseY + f.koY);
+  ctx.translate(f.x, baseY + f.koY - (flying ? flykickHeight(f.stateT) * s : 0));
+  if (flying) ctx.rotate(-0.3 * f.facing);
+  else if (kicking) ctx.rotate(-0.12 * f.facing);
   if (dodging) {
     // Lean into the dash and turn see-through while untouchable.
     ctx.rotate(0.22 * f.dodgeDir);
@@ -204,13 +212,28 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
   const marks = damageMarks(f.id);
 
   // Legs, with chappals on the feet (one goes missing at stage 4).
-  const backFootX = -4 + Math.sin(swing) * 30;
-  const frontFootX = 6 - Math.sin(swing) * 30;
-  limb(ctx, -4, hipY, backFootX, 0, f.look.pants, 9);
-  limb(ctx, 6, hipY, frontFootX, 0, f.look.pants, 9);
-  foot(ctx, backFootX, true, f.look.skin);
-  foot(ctx, frontFootX, stage < 4, f.look.skin);
-  if (stage >= 3) tornKnee(ctx, 6, hipY, frontFootX, f.look.skin);
+  let backFootX = -4 + Math.sin(swing) * 30;
+  let frontFootX = 6 - Math.sin(swing) * 30;
+  let backFootY = 0;
+  let frontFootY = 0;
+  if (kicking) {
+    // Front leg snaps out at waist height.
+    const out = Math.min(1, f.stateT / MELEE.kick.hitFrom);
+    frontFootX = 6 + out * 46;
+    frontFootY = -out * 34;
+    backFootX = -10;
+  } else if (flying) {
+    // Front leg straight out, back leg tucked.
+    frontFootX = 50;
+    frontFootY = hipY + 6;
+    backFootX = -8;
+    backFootY = hipY + 26;
+  }
+  limb(ctx, -4, hipY, backFootX, backFootY, f.look.pants, 9);
+  limb(ctx, 6, hipY, frontFootX, frontFootY, f.look.pants, 9);
+  foot(ctx, backFootX, true, f.look.skin, backFootY);
+  foot(ctx, frontFootX, stage < 4, f.look.skin, frontFootY);
+  if (stage >= 3) tornKnee(ctx, 6, hipY, frontFootX, f.look.skin, frontFootY);
 
   const bhai = f.look.build === 'bhai';
   const half = bhai ? 20 : 16;
@@ -277,6 +300,7 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
   limb(ctx, 6, shoulderY + 6, handX, handY, f.look.skin, armW);
   if (!bhai) sleeve(ctx, 6, shoulderY + 6, handX, handY, f.look.shirt);
   circle(ctx, handX, handY, punching ? 8 : 6, f.look.skin);
+  if (opts.armed && !throwing && !fleeing && !ko) drawWeapon(ctx, opts.armed, handX + 4, handY - 6, punching ? 0.4 : -0.3, 0.75);
 
   // Head.
   circle(ctx, 0, headY, 15, f.look.skin);

@@ -1,6 +1,7 @@
 import { GROUND_Y, PALETTE } from '../game/constants';
 import type { Match } from '../game/types';
 import { drawBackground } from './background';
+import { armedWith } from '../game/moves';
 import { drawAimPreview } from './aim';
 import { drawIncoming, drawNukeCutscene } from './cutscene';
 import { drawEffects } from './effects';
@@ -43,7 +44,7 @@ export function renderMatch(ctx: CanvasRenderingContext2D, m: Match, view: View,
   drawIncoming(ctx, m.projectiles, m.time);
   const ordered = [...m.fighters].sort((p, q) => p.depth - q.depth);
   for (const f of ordered) {
-    drawFighter(ctx, f, { time: m.time, highlight: m.phase === 'fight' && f.id === m.controlledId });
+    drawFighter(ctx, f, { time: m.time, highlight: m.phase === 'fight' && f.id === m.controlledId, armed: armedWith(m, f)?.item ?? null });
     // Riders sit "inside" their bike or auto, so the ride is drawn over them.
     if (f.arrival) drawVehicle(ctx, f.arrival.style, f.x, GROUND_Y + f.depth, f.facing, f.arrival.t);
   }

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { ANGER } from './anger';
 import { BHAI, bhaisLeft, callBhai } from './bhai';
 import { explode } from './combat';
-import { FIGHTER } from './constants';
 import { sideFighters } from './fighters';
 import { createMatch, skipIntro, startIntro } from './match';
 import { launch, NUKE_CUTSCENE } from './projectiles';
@@ -55,7 +54,7 @@ describe('throwing', () => {
     runUntil(m, (x) => x.projectiles.length > 0, 1);
     expect(m.projectiles).toHaveLength(1);
     runUntil(m, (x) => x.projectiles.length === 0, 3);
-    expect(enemy.hp).toBeLessThan(FIGHTER.maxHp);
+    expect(enemy.hp).toBeLessThan(enemy.maxHp);
   });
 
   it('cannot throw a weapon that is still locked', () => {
@@ -80,8 +79,8 @@ describe('throwing', () => {
     runUntil(m, (x) => x.cutscene === null, 4);
     runUntil(m, (x) => x.projectiles.length === 0, 4);
     expect(m.flash).toBeGreaterThan(0.5);
-    expect(sideFighters(m, 'A').every((f) => f.hp === FIGHTER.maxHp)).toBe(true);
-    expect(sideFighters(m, 'B').every((f) => f.hp < FIGHTER.maxHp)).toBe(true);
+    expect(sideFighters(m, 'A').every((f) => f.hp === f.maxHp)).toBe(true);
+    expect(sideFighters(m, 'B').every((f) => f.hp < f.maxHp)).toBe(true);
     expect(m.stats.nukes).toBe(1);
   });
 
@@ -112,8 +111,8 @@ describe('throwing', () => {
     near.x = 500;
     far.x = 580;
     explode(m, { x: 500, y: 420, radius: 100, damage: 20, knockback: 0, shake: 0, word: 'X', side: 'A' });
-    expect(FIGHTER.maxHp - near.hp).toBeGreaterThan(FIGHTER.maxHp - far.hp);
-    expect(far.hp).toBeLessThan(FIGHTER.maxHp);
+    expect(1 - near.hp / near.maxHp).toBeGreaterThan(1 - far.hp / far.maxHp);
+    expect(far.hp).toBeLessThan(far.maxHp);
   });
 });
 
@@ -155,7 +154,7 @@ describe('call bhai', () => {
     const bhai = callBhai(m, 'A');
     expect(bhai?.arrival).not.toBeNull();
     explode(m, { x: bhai?.x ?? 0, y: 420, radius: 2000, damage: 30, knockback: 0, shake: 0, word: 'X', side: 'B' });
-    expect(bhai?.hp).toBe(BHAI.hp);
+    expect(bhai?.hp).toBe(bhai?.maxHp);
     run(m, BHAI.arriveTime + 0.1);
     expect(bhai?.arrival).toBeNull();
   });

@@ -10,7 +10,8 @@ import { applyIntro, INTRO, makeVariation } from './intro';
 import { updateCutscene, updateProjectiles } from './projectiles';
 import { separate } from './spacing';
 import { createRng } from './rng';
-import type { Match, PlayerInput, SideId } from './types';
+import { applyStyle } from './moves';
+import type { Match, PlayerInput, SideId, Style } from './types';
 import { cycleWeapon } from './weapons';
 
 export interface MatchOptions {
@@ -49,8 +50,19 @@ export function createMatch(seed: number): Match {
     }
   }
   m.controlledId = m.fighters[0].id;
+  // Bots mostly brawl up close; some hang back and throw.
+  for (const f of m.fighters) if (f.id !== m.controlledId) applyStyle(f, rng.chance(BOT_BRAWLER_SHARE) ? 'brawler' : 'thrower');
   applyIntro(m);
   return m;
+}
+
+/** Share of bot fighters that brawl rather than throw. */
+const BOT_BRAWLER_SHARE = 0.65;
+
+/** Applies the player's chosen fighting style to their fighter. */
+export function setPlayerStyle(m: Match, style: Style): void {
+  const me = m.fighters.find((f) => f.id === m.controlledId);
+  if (me) applyStyle(me, style);
 }
 
 export function startIntro(m: Match): void {

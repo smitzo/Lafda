@@ -5,7 +5,10 @@ export type SideId = 'A' | 'B';
 export type Phase = 'title' | 'intro' | 'fight' | 'event' | 'over';
 export type EventKind = 'mummy' | 'papa' | 'police';
 export type Build = 'hero' | 'bhai';
-export type FighterState = 'idle' | 'walk' | 'punch' | 'throw' | 'dodge' | 'hurt' | 'flee' | 'ko';
+export type FighterState = 'idle' | 'walk' | 'punch' | 'kick' | 'flykick' | 'throw' | 'dodge' | 'hurt' | 'flee' | 'ko';
+export type MeleeId = 'punch' | 'kick' | 'flykick';
+/** Brawler stays close and kicks; thrower keeps away and throws. */
+export type Style = 'brawler' | 'thrower';
 export type WeaponId = 'chappal' | 'stone' | 'brick' | 'bomb' | 'nuke';
 export type ArrivalStyle = 'run' | 'bike' | 'auto';
 
@@ -46,6 +49,11 @@ export interface Fighter {
   charge: number | null;
   dodgeCd: number;
   dodgeDir: 1 | -1;
+  style: Style;
+  /** Punches in the current chain, and time since the last one. */
+  combo: number;
+  comboT: number;
+  kickCd: number;
   isBhai: boolean;
   /** Set while a called bhai is still arriving; arriving fighters cannot hit or be hit. */
   arrival: { style: ArrivalStyle; t: number; fromX: number; toX: number } | null;
@@ -54,13 +62,11 @@ export interface Fighter {
   koY: number;
   koVy: number;
   koAngle: number;
-  ai: { thinkT: number; move: -1 | 0 | 1; punch: boolean; throw: WeaponId | null; dodge: boolean; gap: number };
+  ai: { thinkT: number; move: -1 | 0 | 1; punch: boolean; throw: WeaponId | null; dodge: boolean; melee: 'kick' | 'flykick' | null; gap: number };
 }
 
 export interface FighterInput {
   move: -1 | 0 | 1;
-  /** Walk up (-1) or down (+1) the street. */
-  lane?: -1 | 0 | 1;
   punch: boolean;
   /** Throw this weapon now, with `throwPower` charge (bots pick it directly, players charge it). */
   throw: WeaponId | null;
@@ -68,11 +74,12 @@ export interface FighterInput {
   /** Player is holding throw: keep charging. */
   charging?: boolean;
   dodge?: boolean;
+  /** Bots ask for kicks directly; the player reaches them through combos and dodges. */
+  melee?: 'kick' | 'flykick';
 }
 
 export interface PlayerInput {
   move: -1 | 0 | 1;
-  lane: -1 | 0 | 1;
   punch: boolean;
   throw: boolean;
   cycle: boolean;

@@ -2,7 +2,7 @@ import { STEP } from './constants';
 import { stepMatch } from './match';
 import type { Match, PlayerInput } from './types';
 
-export const IDLE: PlayerInput = { move: 0, lane: 0, punch: false, throw: false, cycle: false, bhai: false, dodge: false, skip: false };
+export const IDLE: PlayerInput = { move: 0, punch: false, throw: false, cycle: false, bhai: false, dodge: false, skip: false };
 
 export const press = (keys: Partial<PlayerInput>): PlayerInput => ({ ...IDLE, ...keys });
 

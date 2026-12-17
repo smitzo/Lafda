@@ -28,11 +28,9 @@ export const FIGHTER = {
   dodgeCooldown: 0.8,
   dodgeSpeed: 540,
   /** Seconds of holding throw to reach full charge. */
-  chargeTime: 0.8,
-  /** Walking up and down the street (W/S). */
-  laneSpeed: 95,
-  minDepth: -26,
-  maxDepth: 28,
+  chargeTime: 0.45,
+  /** Released faster than this, a throw auto-aims at the nearest enemy. */
+  tapThrow: 0.14,
 } as const;
 
 export const PALETTE = {
