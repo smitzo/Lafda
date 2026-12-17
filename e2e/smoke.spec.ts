@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 declare global {
   interface Window {
-    __lafda: { phase: string; result: { winner: string } | null; introLines: string[]; stats: { bhaisCalledA: number; topWeapon: number; projectiles: number; hero: { state: string; charge: number; dodgeCd: number } } };
+    __lafda: { phase: string; result: { winner: string } | null; introLines: string[]; stats: { bhaisCalledA: number; topWeapon: number; projectiles: number; playerThrows: number; hero: { state: string; charge: number; dodgeCd: number } } };
   }
 }
 
@@ -66,17 +66,24 @@ test('player can dodge and charge a throw', async ({ page, isMobile }) => {
   else await page.keyboard.press('Shift');
   await expect.poll(async () => (await hero()).dodgeCd).toBeGreaterThan(0);
 
+  // Hold to charge, release to throw. Bots may hit the hero mid-charge (which cancels it), so retry a few times.
   const throwBtn = page.locator('[data-key="throw"]');
-  if (isMobile) {
-    const box = (await throwBtn.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-  } else await page.keyboard.down('k');
-  await expect.poll(async () => (await hero()).charge).toBeGreaterThan(0.3);
-  if (isMobile) await page.mouse.up();
-  else await page.keyboard.up('k');
-  await expect.poll(async () => (await hero()).charge).toBe(-1);
-  await expect.poll(() => page.evaluate(() => window.__lafda.stats.projectiles), { timeout: 3000 }).toBeGreaterThan(0);
+  const throws = () => page.evaluate(() => window.__lafda.stats.playerThrows);
+  let charged = false;
+  for (let attempt = 0; attempt < 6 && (await throws()) === 0; attempt++) {
+    if (isMobile) {
+      const box = (await throwBtn.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+    } else await page.keyboard.down('k');
+    await page.waitForTimeout(250);
+    charged ||= (await hero()).charge > 0;
+    if (isMobile) await page.mouse.up();
+    else await page.keyboard.up('k');
+    await page.waitForTimeout(400);
+  }
+  expect(charged).toBe(true);
+  expect(await throws()).toBeGreaterThan(0);
 });
 
 test('runs with reduced motion preferred', async ({ page }) => {

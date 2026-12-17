@@ -1,6 +1,7 @@
 import { bhaisLeft, BHAI } from '../game/bhai';
 import { DISPLAY_FONT, PALETTE, WORLD_W } from '../game/constants';
 import { sideHealth } from '../game/fighters';
+import { canCallHelper, HELPERS, SURPRISE } from '../game/helpers';
 import type { Match, SideId } from '../game/types';
 import { currentWeapon, WEAPONS } from '../game/weapons';
 import { brutalBox, comicText } from './draw';
@@ -73,6 +74,25 @@ function bhaiPips(ctx: Ctx, m: Match, side: SideId): void {
   }
 }
 
+/** Player's helper: what comes on E, and whether it is ready. */
+function helperStatus(ctx: Ctx, m: Match): void {
+  const s = m.sides.A;
+  const name = m.playerHelper === 'surprise' ? 'SURPRISE' : HELPERS[m.playerHelper].name.toUpperCase();
+  const ready = canCallHelper(m, 'A');
+  let status = 'READY!';
+  if (s.helperCd > 0) status = `${Math.ceil(s.helperCd)}s`;
+  else if (s.anger < SURPRISE.cost) status = `${SURPRISE.cost} GUSSA`;
+  const x = barX('A');
+  ctx.font = `16px ${DISPLAY_FONT}`;
+  ctx.textAlign = 'left';
+  if (ready) {
+    const text = `E: ${name} ${status}`;
+    brutalBox(ctx, x - 6, 124, ctx.measureText(text).width + 12, 20, PALETTE.yellow, 2);
+  }
+  ctx.fillStyle = ready ? PALETTE.ink : 'rgba(26,26,26,0.6)';
+  ctx.fillText(`E: ${name} ${status}`, x, 134);
+}
+
 export function drawHud(ctx: Ctx, m: Match): void {
   for (const side of ['A', 'B'] as const) {
     healthBar(ctx, m, side);
@@ -85,6 +105,7 @@ export function drawHud(ctx: Ctx, m: Match): void {
   ctx.fillStyle = PALETTE.ink;
   ctx.textAlign = 'left';
   ctx.fillText(`THROW: ${w.label.toUpperCase()}`, barX('A') + 120, 111);
+  helperStatus(ctx, m);
   if (m.sides.A.anger >= 100 && m.phase === 'fight') {
     comicText(ctx, 'NUKE READY!', WORLD_W / 2, 100, 26 + Math.sin(m.time * 8) * 2, PALETTE.yellow, PALETTE.red);
   }

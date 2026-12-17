@@ -84,14 +84,37 @@ export interface PlayerInput {
   throw: boolean;
   cycle: boolean;
   bhai: boolean;
+  /** Call your helper (or a surprise). */
+  helper: boolean;
   dodge: boolean;
   skip: boolean;
+}
+
+export type HelperId = 'dogesh' | 'saanp' | 'mummy' | 'papa' | 'parents';
+
+/** A surprise helper on screen. Behaviour comes from its HELPERS entry. */
+export interface Helper {
+  id: HelperId;
+  side: SideId;
+  dir: 1 | -1;
+  x: number;
+  depth: number;
+  t: number;
+  phase: 'enter' | 'act' | 'leave';
+  /** Fighter ids already hit (or markers for one-shot actions). */
+  hit: number[];
+  targetId: number | null;
+  timer: number;
+  fromX?: number;
+  /** Height off the ground, for thrown helpers. */
+  lift?: number;
 }
 
 export interface SideState {
   anger: number;
   bhaisCalled: number;
   bhaiCd: number;
+  helperCd: number;
   /** Player-chosen weapon; null means "best unlocked". */
   selected: WeaponId | null;
 }
@@ -166,6 +189,10 @@ export interface MatchStats {
   /** Index into the weapon ladder of the biggest weapon thrown, -1 if none. */
   topWeapon: number;
   nukes: number;
+  /** Helpers called this match, in order. */
+  helpers: HelperId[];
+  /** Throws by the player's fighter. */
+  playerThrows: number;
 }
 
 export interface Match {
@@ -186,6 +213,9 @@ export interface Match {
   result: MatchResult | null;
   event: MatchEvent | null;
   cutscene: Cutscene | null;
+  helpers: Helper[];
+  /** What the player brings: a fixed helper or a surprise roll. */
+  playerHelper: HelperId | 'surprise';
   stats: MatchStats;
   nextId: number;
 }

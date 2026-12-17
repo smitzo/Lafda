@@ -6,6 +6,7 @@ import { updateEffects } from './effects';
 import { ensureControl, inputFor, KO_END_DELAY, knockoutWinner, lastKoAge, updateFighter } from './fight';
 import { createFighter } from './fighters';
 import { rollEvent, startEvent, updateEvent } from './events';
+import { callHelper, helperAi, updateHelpers } from './helpers';
 import { applyIntro, INTRO, makeVariation } from './intro';
 import { updateCutscene, updateProjectiles } from './projectiles';
 import { separate } from './spacing';
@@ -38,7 +39,9 @@ export function createMatch(seed: number): Match {
     result: null,
     event: null,
     cutscene: null,
-    stats: { topWeapon: -1, nukes: 0 },
+    helpers: [],
+    playerHelper: 'surprise',
+    stats: { topWeapon: -1, nukes: 0, helpers: [], playerThrows: 0 },
     nextId: 1,
   };
   const names: Record<SideId, readonly string[]> = { A: NAMES_A, B: NAMES_B };
@@ -96,14 +99,18 @@ function stepFight(m: Match, dt: number, input: PlayerInput, opts: MatchOptions)
   if (!autoplay) {
     if (input.cycle) cycleWeapon(m.sides.A);
     if (input.bhai) callBhai(m, 'A');
+    if (input.helper) callHelper(m, 'A', m.playerHelper);
   } else {
     sideAi(m, 'A', dt);
+    helperAi(m, 'A', dt);
   }
   sideAi(m, 'B', dt);
+  helperAi(m, 'B', dt);
   // Copy: bhais may join mid-loop.
   for (const f of [...m.fighters]) updateFighter(m, f, inputFor(m, f, dt, input, autoplay), dt);
   separate(m);
   updateProjectiles(m, dt);
+  updateHelpers(m, dt);
   ensureControl(m);
   const winner = knockoutWinner(m);
   if (winner) {
@@ -114,7 +121,10 @@ function stepFight(m: Match, dt: number, input: PlayerInput, opts: MatchOptions)
     return;
   }
   const event = rollEvent(m, dt);
-  if (event) startEvent(m, event);
+  if (event) {
+    m.helpers = [];
+    startEvent(m, event);
+  }
 }
 
 function stepEvent(m: Match, dt: number): void {

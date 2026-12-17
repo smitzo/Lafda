@@ -1,4 +1,5 @@
 import { bhaisLeft } from '../game/bhai';
+import { canCallHelper } from '../game/helpers';
 import { buildNews } from '../game/news';
 import { renderNewsCard } from '../render/newsCard';
 import type { Match } from '../game/types';
@@ -9,6 +10,8 @@ export interface ScreenHandlers {
   onRematch: () => void;
   onSkip: () => void;
   onPause: () => void;
+  /** A cheat code was typed and submitted. */
+  onCheat: (typed: string) => void;
   onRestart: () => void;
 }
 
@@ -39,6 +42,8 @@ export interface Screens {
   start: () => void;
   rematch: () => void;
   sync: (m: Match, canSkip: boolean, paused: boolean) => void;
+  /** Opens the cheat box and focuses it (brings up the phone keyboard on touch). */
+  openCheat: () => void;
 }
 
 const RESULT_TEXT = {
@@ -72,6 +77,32 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
   const resumeBtn = el<HTMLButtonElement>('#resume-btn');
   const restartBtn = el<HTMLButtonElement>('#restart-btn');
   let shownPaused = false;
+  const cheatBox = el<HTMLFormElement>('#cheat-box');
+  const cheatInput = el<HTMLInputElement>('#cheat-input');
+  const closeCheat = (): void => {
+    cheatBox.hidden = true;
+    cheatInput.value = '';
+    cheatInput.blur();
+  };
+  cheatBox.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const typed = cheatInput.value;
+    closeCheat();
+    if (typed.trim()) handlers.onCheat(typed);
+  });
+  function openCheat(): void {
+    cheatBox.hidden = false;
+    cheatInput.value = '';
+    cheatInput.focus();
+  }
+  // Phones only raise the keyboard when focus comes straight from a tap.
+  el<HTMLButtonElement>('#cheat-btn').addEventListener('click', openCheat);
+  cheatInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCheat();
+  });
+  cheatInput.addEventListener('blur', () => {
+    if (!cheatInput.value) cheatBox.hidden = true;
+  });
   const startBtn = el<HTMLButtonElement>('#start-btn');
   const rematchBtn = el<HTMLButtonElement>('#rematch-btn');
   const heading = el<HTMLElement>('#result-heading');
@@ -79,6 +110,7 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
   const touch = el<HTMLElement>('#touch-controls');
   const weaponBtn = el<HTMLButtonElement>('#weapon-btn');
   const bhaiBtn = el<HTMLButtonElement>('#bhai-btn');
+  const helperBtn = el<HTMLButtonElement>('#helper-btn');
   const bhaiCount = bhaiBtn.querySelector<HTMLElement>('.count');
   const newsImg = el<HTMLImageElement>('#news-img');
   const downloadBtn = el<HTMLAnchorElement>('#download-btn');
@@ -131,7 +163,9 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
   return {
     start: handlers.onStart,
     rematch: handlers.onRematch,
+    openCheat,
     sync(m, canSkip, paused) {
+      if (!cheatBox.hidden && (paused || m.phase !== 'fight')) closeCheat();
       const live = m.phase === 'intro' || m.phase === 'fight' || m.phase === 'event';
       skip.hidden = paused || !(m.phase === 'intro' && canSkip);
       pauseBtn.hidden = paused || !live;
@@ -148,6 +182,7 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
         if (bhaiCount) bhaiCount.textContent = `×${left}`;
         bhaiBtn.classList.toggle('used-up', left === 0);
         bhaiBtn.classList.toggle('cooling', left > 0 && m.sides.A.bhaiCd > 0);
+        helperBtn.classList.toggle('cooling', !canCallHelper(m, 'A'));
       }
       if (m.phase === shownPhase) return;
       shownPhase = m.phase;

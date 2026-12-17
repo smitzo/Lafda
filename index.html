@@ -25,13 +25,32 @@
             <span class="pick-card"><b>DIMAAG SE</b><small>Stay away: quick, cheap throws and faster feet, weaker punches</small></span>
           </label>
         </fieldset>
+        <fieldset class="picker picker-small" aria-label="Helper">
+          <legend>Mushkil mein kise bulaoge? (E)</legend>
+          <label class="pick">
+            <input type="radio" name="helper" value="surprise" checked />
+            <span class="pick-card"><b>SURPRISE!</b><small>Koi bhi aa sakta hai</small></span>
+          </label>
+          <label class="pick">
+            <input type="radio" name="helper" value="mummy" />
+            <span class="pick-card"><b>MUMMY</b><small>Belan se sab ki dhulai</small></span>
+          </label>
+          <label class="pick">
+            <input type="radio" name="helper" value="papa" />
+            <span class="pick-card"><b>PAPA</b><small>Belt ki ek SNAP</small></span>
+          </label>
+        </fieldset>
         <button id="start-btn" class="btn btn-primary" type="button">Start lafda</button>
-        <p class="hint kbd-hint">A D move · J punch · K throw (hold to set range) · Shift or double-tap to dodge · L weapon · B bhai</p>
+        <p class="hint kbd-hint">A D move · J punch · K throw (hold to set range) · Shift or double-tap to dodge · L weapon · B bhai · E bulao</p>
         <p class="hint rotate-hint">Phone ghuma ke khelo: landscape mein bada lafda.</p>
       </section>
 
       <button id="skip-btn" class="btn btn-small skip" type="button" hidden>Skip ▶▶</button>
       <button id="pause-btn" class="btn btn-small pause" type="button" aria-label="Pause" hidden>II</button>
+      <form id="cheat-box" class="cheat-box" hidden>
+        <label for="cheat-input">Cheat code</label>
+        <input id="cheat-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" enterkeyhint="go" placeholder="dogesh, mummy, papa, saanp..." />
+      </form>
 
       <section id="pause-screen" class="overlay" aria-labelledby="pause-heading" hidden>
         <div class="pause-card">
@@ -45,6 +64,8 @@
               <tr><td>Dodge (Haath se: punch mid-dodge = flying kick)</td><td>Shift or double-tap</td><td>DODGE</td></tr>
               <tr><td>Switch weapon</td><td>L or Q</td><td>weapon</td></tr>
               <tr><td>Call bhai (max 3)</td><td>B</td><td>BHAI</td></tr>
+              <tr><td>Call your helper or a surprise (costs gussa)</td><td>E</td><td>BULAO</td></tr>
+              <tr><td>Cheat box: type dogesh, mummy, papa, saanp, momdad… then Enter</td><td>/ or T</td><td>⌨</td></tr>
               <tr><td>Pause / resume</td><td>Esc or P</td><td>II</td></tr>
             </tbody>
           </table>
@@ -75,8 +96,10 @@
           <button class="tbtn" data-key="left" type="button" tabindex="-1">◀</button>
           <button class="tbtn" data-key="right" type="button" tabindex="-1">▶</button>
           <button class="tbtn dodge" data-key="dodge" type="button" tabindex="-1">DODGE</button>
+          <button class="tbtn" id="cheat-btn" type="button" tabindex="-1" aria-label="Type a cheat code">⌨</button>
         </div>
         <div class="pad right">
+          <button class="tbtn" id="helper-btn" data-key="cameo" type="button" tabindex="-1">BULAO</button>
           <button class="tbtn" id="bhai-btn" data-key="bhai" type="button" tabindex="-1">BHAI<span class="count">×3</span></button>
           <button class="tbtn" id="weapon-btn" data-key="cycle" type="button" tabindex="-1">Chappal</button>
           <button class="tbtn big" data-key="throw" type="button" tabindex="-1">THROW</button>

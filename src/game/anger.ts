@@ -9,7 +9,7 @@ export const ANGER = {
 } as const;
 
 export function createSide(): SideState {
-  return { anger: 0, bhaisCalled: 0, bhaiCd: 0, selected: null };
+  return { anger: 0, bhaisCalled: 0, bhaiCd: 0, helperCd: 0, selected: null };
 }
 
 export function addAnger(m: Match, side: SideId, amount: number): void {

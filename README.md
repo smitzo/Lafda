@@ -38,8 +38,26 @@ Before the fight, pick a style: **Haath se** (hand-to-hand: tougher, kicks, a st
 | Switch weapon | L or Q | weapon button |
 | Call bhai (max 3) | B | BHAI |
 | Skip intro (after the first time) | Enter or Space | Skip |
+| Call your helper, or a surprise (costs 35 gussa, 16 s cooldown) | E | BULAO |
+| Cheat box: type a helper's name, then Enter | / or T | ⌨ |
 | Pause / resume (shows these controls) | Esc or P | II |
 | Rematch | R | Rematch |
+
+## Surprise helpers
+
+On the title screen choose who comes when you press E: **Surprise!** (a random
+helper each time), **Mummy** or **Papa**. The other gang calls surprises too.
+
+| Helper | What happens |
+|---|---|
+| Dogesh Bhai | A street dog in shades and a gold chain runs through and bites everyone in the way |
+| Saanp | A snake lands on the nearest enemy and bites three times |
+| Mummy | Runs to the enemies and swings the belan at everyone close |
+| Papa | One belt crack down the street that stuns |
+| Mummy aur Papa (rare) | Both at once |
+
+Cheat codes summon an exact helper at the same cost: `dogesh`, `dog`,
+`saanp`, `snake`, `mummy`, `mom`, `papa`, `dad`, `momdad`, `mummypapa`.
 
 ## URL options
 

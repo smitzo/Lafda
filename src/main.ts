@@ -1,6 +1,7 @@
 import './style.css';
 import { GAME_SPEED, STEP } from './game/constants';
 import { createMatch, setPlayerStyle, startIntro, stepMatch } from './game/match';
+import { tryCheat, type HelperPick } from './game/helpers';
 import { armedWith } from './game/moves';
 import type { Match, Style } from './game/types';
 import { Input } from './input';
@@ -33,20 +34,29 @@ const seenIntro = (): boolean => {
   }
 };
 
+/** Title-screen choices: fighting style and who comes when you press E. */
+function applyPicks(m: Match): void {
+  setPlayerStyle(m, readPick<Style>('style', ['brawler', 'thrower'], 'brawler'));
+  m.playerHelper = readPick<HelperPick>('helper', ['surprise', 'mummy', 'papa'], 'surprise');
+}
+
 const screens = bindScreens({
   onStart: () => {
-    setPlayerStyle(match, readPick<Style>('style', ['brawler', 'thrower'], 'brawler'));
+    applyPicks(match);
     startIntro(match);
     input.clearTaps();
   },
   onRematch: () => {
     match = createMatch(newSeed());
-    setPlayerStyle(match, readPick<Style>('style', ['brawler', 'thrower'], 'brawler'));
+    applyPicks(match);
     startIntro(match);
     input.clearTaps();
   },
   onSkip: () => input.tap('skip'),
   onPause: () => togglePause(),
+  onCheat: (typed) => {
+    tryCheat(match, typed);
+  },
   onRestart: () => {
     paused = false;
     screens.rematch();
@@ -73,6 +83,7 @@ function frame(now: number): void {
   if (match.phase === 'title' && input.consume('skip')) screens.start();
   if (match.phase === 'over' && input.consume('rematch')) screens.rematch();
   if (input.consume('pause')) togglePause();
+  if (input.consume('cheat') && match.phase === 'fight' && !paused) screens.openCheat();
   if (paused && !canPause()) paused = false;
   if (paused) acc = 0;
 
@@ -121,7 +132,7 @@ Object.defineProperty(window, '__lafda', {
       return match.result;
     },
     get stats() {
-      return { ...match.stats, flash: match.flash, projectiles: match.projectiles.length, arriving: match.fighters.filter((f) => f.arrival).length, bhaisCalledA: match.sides.A.bhaisCalled, fighters: match.fighters.length, cutscene: match.cutscene ? match.cutscene.t : -1, hero: heroStats() };
+      return { ...match.stats, flash: match.flash, projectiles: match.projectiles.length, arriving: match.fighters.filter((f) => f.arrival).length, bhaisCalledA: match.sides.A.bhaisCalled, fighters: match.fighters.length, cutscene: match.cutscene ? match.cutscene.t : -1, hero: heroStats(), helpersOnScreen: match.helpers.map((h) => h.id) };
     },
     /** Fighter states plus 'armed' when any fist holds a stone or brick. */
     get states() {

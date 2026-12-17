@@ -4,6 +4,7 @@ import { drawBackground } from './background';
 import { armedWith } from '../game/moves';
 import { drawAimPreview } from './aim';
 import { drawIncoming, drawNukeCutscene } from './cutscene';
+import { drawHelpers } from './helpers';
 import { drawEffects } from './effects';
 import { drawFighter } from './fighter';
 import { drawHud } from './hud';
@@ -48,6 +49,7 @@ export function renderMatch(ctx: CanvasRenderingContext2D, m: Match, view: View,
     // Riders sit "inside" their bike or auto, so the ride is drawn over them.
     if (f.arrival) drawVehicle(ctx, f.arrival.style, f.x, GROUND_Y + f.depth, f.facing, f.arrival.t);
   }
+  drawHelpers(ctx, m.helpers);
   if (m.event) drawEventNpc(ctx, m.event);
   const me = m.fighters.find((f) => f.id === m.controlledId);
   if (me && m.phase === 'fight') drawAimPreview(ctx, m, me);

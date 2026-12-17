@@ -2,7 +2,7 @@ import type { PlayerInput } from './game/types';
 
 /** Logical buttons shared by keyboard and touch. Hold buttons are read each step; tap buttons fire once. */
 export type HoldKey = 'left' | 'right' | 'punch' | 'throw';
-export type TapKey = 'skip' | 'rematch' | 'start' | 'cycle' | 'bhai' | 'dodge' | 'pause' | 'cameo';
+export type TapKey = 'skip' | 'rematch' | 'start' | 'cycle' | 'bhai' | 'dodge' | 'pause' | 'cameo' | 'cheat';
 
 const KEY_MAP: Record<string, HoldKey | TapKey> = {
   KeyA: 'left',
@@ -15,6 +15,9 @@ const KEY_MAP: Record<string, HoldKey | TapKey> = {
   KeyL: 'cycle',
   KeyQ: 'cycle',
   KeyB: 'bhai',
+  KeyE: 'cameo',
+  Slash: 'cheat',
+  KeyT: 'cheat',
   ShiftLeft: 'dodge',
   ShiftRight: 'dodge',
   Enter: 'skip',
@@ -37,6 +40,8 @@ export class Input {
 
   constructor(target: Window, touchRoot: HTMLElement | null) {
     target.addEventListener('keydown', (e) => {
+      // Typing in the cheat box must not move or punch.
+      if (e.target instanceof HTMLInputElement) return;
       const key = KEY_MAP[e.code];
       if (!key) return;
       // Space also skips the intro, so the same key starts the fight and punches.
@@ -121,6 +126,7 @@ export class Input {
       throw: down('throw'),
       cycle: this.consume('cycle'),
       bhai: this.consume('bhai'),
+      helper: this.consume('cameo'),
       dodge: this.consume('dodge'),
       skip: this.consume('skip'),
     };

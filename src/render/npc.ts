@@ -27,7 +27,7 @@ function limb(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, color: s
 }
 
 /** Mummy in a saree, chappal raised. Facing right is canonical. */
-function drawMummy(ctx: Ctx, walk: number, t: number): void {
+export function drawMummy(ctx: Ctx, walk: number, t: number): void {
   const skin = '#C68642';
   // Saree flares to the ground.
   ctx.beginPath();
@@ -82,7 +82,7 @@ function drawMummy(ctx: Ctx, walk: number, t: number): void {
 }
 
 /** Papa: pot belly, glasses, moustache, belt in hand (snapped, never swung at anyone). */
-function drawPapa(ctx: Ctx, walk: number, t: number): void {
+export function drawPapa(ctx: Ctx, walk: number, t: number): void {
   const skin = '#C68642';
   const s = Math.sin(walk) * 0.5;
   limb(ctx, -4, -42, -4 + Math.sin(s) * 26, 0, '#6B4F3A', 10);

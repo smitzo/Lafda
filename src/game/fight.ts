@@ -70,6 +70,7 @@ function startAction(m: Match, f: Fighter, input: FighterInput): boolean {
     f.throwPending = input.throw;
     f.throwPower = input.throwPower ?? 1;
     f.throwCd = weapon(input.throw).cooldown * style.throwCdScale;
+    if (f.id === m.controlledId) m.stats.playerThrows++;
     return true;
   }
   if (input.melee && f.kickCd <= 0) {

@@ -24,6 +24,8 @@ nothing from the other layers, which is what makes it testable in Node.
 | `intro.ts` | The signature walk/bump/lines/slam timeline, a pure function of time and variation |
 | `fight.ts` | Per-fighter update: movement, punch/kick/flying kick, charged throw, dodge, hurt, KO, control hand-off |
 | `aim.ts` | Pure throw math shared by physics and the aim preview: landing spot from charge, damage scale, arc |
+| `moves.ts` | Close-combat move table (punch, kick, flying kick), fighting styles, rage-armed fists |
+| `helpers.ts` | Surprise helper roster (data), four reusable behaviours (run through, swing, crack, latch), cheat codes |
 | `damage.ts` | Damage stage (0–4) as a pure function of health; per-fighter mark offsets |
 | `combat.ts` | Hits, knockouts and explosions (damage falloff, side filtering) |
 | `weapons.ts` | The escalation ladder as data: unlock anger, damage, radius, cost |
@@ -56,6 +58,10 @@ Adding a weapon is a data change in `weapons.ts` plus a drawing case in
   cannot drift from it.
 - A dodging fighter is untouchable for `FIGHTER.dodgeInvuln`; any hit cancels a
   throw being charged.
+- Helpers are data plus one drawing each: a roster entry picks one of four
+  behaviours and its numbers, so new characters rarely need new code. Calling a
+  helper, by E or by cheat code, always pays the same anger cost and cooldown.
+- Helpers only hurt the other side, and are cleared when a random ending starts.
 - Reduced motion disables shake, intro zoom and the slam scale, softens the nuke
   flash and keeps the police siren steady instead of flashing.
 
