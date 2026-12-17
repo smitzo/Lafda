@@ -1,4 +1,5 @@
 import { FIGHTER, GROUND_Y, PALETTE } from '../game/constants';
+import { damageMarks, damageStage } from '../game/damage';
 import type { Fighter } from '../game/types';
 import { star } from './draw';
 
@@ -27,6 +28,102 @@ function circle(ctx: Ctx, x: number, y: number, r: number, fill: string): void {
   ctx.lineWidth = 3;
   ctx.strokeStyle = INK;
   ctx.stroke();
+}
+
+/** Chappal under a foot, or a bare foot when it has been lost. */
+function foot(ctx: Ctx, x: number, chappal: boolean, skin: string): void {
+  ctx.beginPath();
+  ctx.ellipse(x + 4, -2, chappal ? 9 : 7, chappal ? 3.5 : 4, 0, 0, Math.PI * 2);
+  ctx.fillStyle = chappal ? '#3A3A3A' : skin;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+/** Ragged hole at the knee of the front leg showing skin. */
+function tornKnee(ctx: Ctx, hipX: number, hipY: number, footX: number, skin: string): void {
+  const kx = (hipX + footX) / 2;
+  const ky = hipY / 2;
+  ctx.beginPath();
+  ctx.moveTo(kx - 5, ky - 4);
+  ctx.lineTo(kx - 1, ky - 6);
+  ctx.lineTo(kx + 2, ky - 3);
+  ctx.lineTo(kx + 6, ky - 5);
+  ctx.lineTo(kx + 5, ky + 4);
+  ctx.lineTo(kx + 1, ky + 6);
+  ctx.lineTo(kx - 4, ky + 4);
+  ctx.closePath();
+  ctx.fillStyle = skin;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+/** Zigzag rip across the shirt with skin showing through. */
+function rippedShirt(ctx: Ctx, half: number, shoulderY: number, hipY: number, at: number, skin: string): void {
+  const y = shoulderY + (hipY - shoulderY) * at;
+  ctx.beginPath();
+  ctx.moveTo(-half + 3, y);
+  ctx.lineTo(-half + 9, y - 6);
+  ctx.lineTo(-half + 14, y + 2);
+  ctx.lineTo(-half + 19, y - 5);
+  ctx.lineTo(-half + 22, y + 4);
+  ctx.lineTo(-half + 12, y + 9);
+  ctx.closePath();
+  ctx.fillStyle = skin;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+/** Bruise, black eye, band-aid and messy hair, by damage stage. */
+function drawFaceDamage(ctx: Ctx, stage: number, headY: number, marks: ReturnType<typeof damageMarks>, ko: boolean): void {
+  if (stage >= 1) {
+    ctx.fillStyle = 'rgba(84, 13, 110, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(marks.bruiseX, headY + marks.bruiseY, 4.5, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (stage >= 2) {
+    if (!ko) {
+      ctx.strokeStyle = 'rgba(40, 10, 50, 0.85)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(10, headY - 1, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // Band-aid on the forehead.
+    ctx.save();
+    ctx.translate(-4, headY - 6);
+    ctx.rotate(marks.tilt);
+    ctx.fillStyle = '#F4D3A8';
+    ctx.fillRect(-7, -2.5, 14, 5);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = INK;
+    ctx.strokeRect(-7, -2.5, 14, 5);
+    ctx.fillStyle = INK;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+  if (stage >= 4) {
+    // Hair sticking out every which way.
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    for (const [x1, y1, x2, y2] of [
+      [-12, -12, -20, -22],
+      [-4, -16, -6, -28],
+      [6, -16, 12, -27],
+      [12, -12, 21, -18],
+    ] as const) {
+      ctx.beginPath();
+      ctx.moveTo(x1, headY + y1);
+      ctx.lineTo(x2, headY + y2);
+      ctx.stroke();
+    }
+  }
 }
 
 /** Short sleeve over the first part of an arm, in the shirt colour. */
@@ -75,9 +172,17 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
   const shoulderY = -80 + bob;
   const headY = -98 + bob;
 
-  // Legs.
-  limb(ctx, -4, hipY, -4 + Math.sin(swing) * 30, 0, f.look.pants, 9);
-  limb(ctx, 6, hipY, 6 - Math.sin(swing) * 30, 0, f.look.pants, 9);
+  const stage = damageStage(f);
+  const marks = damageMarks(f.id);
+
+  // Legs, with chappals on the feet (one goes missing at stage 4).
+  const backFootX = -4 + Math.sin(swing) * 30;
+  const frontFootX = 6 - Math.sin(swing) * 30;
+  limb(ctx, -4, hipY, backFootX, 0, f.look.pants, 9);
+  limb(ctx, 6, hipY, frontFootX, 0, f.look.pants, 9);
+  foot(ctx, backFootX, true, f.look.skin);
+  foot(ctx, frontFootX, stage < 4, f.look.skin);
+  if (stage >= 3) tornKnee(ctx, 6, hipY, frontFootX, f.look.skin);
 
   const bhai = f.look.build === 'bhai';
   const half = bhai ? 20 : 16;
@@ -124,6 +229,8 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
     ctx.lineTo(6, shoulderY);
     ctx.stroke();
   }
+
+  if (stage >= 3) rippedShirt(ctx, half, shoulderY, hipY, marks.tearY, f.look.skin);
 
   // Front arm: straight out when punching, wound up then flung forward when throwing.
   const throwing = f.state === 'throw';
@@ -210,6 +317,7 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
     }
   }
   if (f.look.mustache) ctx.fillRect(4, headY + 4, 10, 3);
+  drawFaceDamage(ctx, stage, headY, marks, ko);
   if (punching || throwing || hurt || ko || fleeing) {
     ctx.beginPath();
     ctx.ellipse(9, headY + 9, 3.5, hurt || ko ? 4 : 2.5, 0, 0, Math.PI * 2);
