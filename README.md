@@ -37,6 +37,7 @@ npm run test:e2e                 # desktop + phone smoke tests on the build
 | Switch weapon | L or Q | weapon button |
 | Call bhai (max 3) | B | BHAI |
 | Skip intro (after the first time) | Enter or Space | Skip |
+| Pause / resume (shows these controls) | Esc or P | II |
 | Rematch | R | Rematch |
 
 ## URL options

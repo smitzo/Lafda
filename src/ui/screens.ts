@@ -8,12 +8,14 @@ export interface ScreenHandlers {
   onStart: () => void;
   onRematch: () => void;
   onSkip: () => void;
+  onPause: () => void;
+  onRestart: () => void;
 }
 
 export interface Screens {
   start: () => void;
   rematch: () => void;
-  sync: (m: Match, canSkip: boolean) => void;
+  sync: (m: Match, canSkip: boolean, paused: boolean) => void;
 }
 
 const RESULT_TEXT = {
@@ -42,6 +44,11 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
   const title = el<HTMLElement>('#title-screen');
   const over = el<HTMLElement>('#over-screen');
   const skip = el<HTMLButtonElement>('#skip-btn');
+  const pauseBtn = el<HTMLButtonElement>('#pause-btn');
+  const pauseScreen = el<HTMLElement>('#pause-screen');
+  const resumeBtn = el<HTMLButtonElement>('#resume-btn');
+  const restartBtn = el<HTMLButtonElement>('#restart-btn');
+  let shownPaused = false;
   const startBtn = el<HTMLButtonElement>('#start-btn');
   const rematchBtn = el<HTMLButtonElement>('#rematch-btn');
   const heading = el<HTMLElement>('#result-heading');
@@ -93,14 +100,24 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
   startBtn.addEventListener('click', () => handlers.onStart());
   rematchBtn.addEventListener('click', () => handlers.onRematch());
   skip.addEventListener('click', () => handlers.onSkip());
+  pauseBtn.addEventListener('click', () => handlers.onPause());
+  resumeBtn.addEventListener('click', () => handlers.onPause());
+  restartBtn.addEventListener('click', () => handlers.onRestart());
   startBtn.focus();
 
   return {
     start: handlers.onStart,
     rematch: handlers.onRematch,
-    sync(m, canSkip) {
-      skip.hidden = !(m.phase === 'intro' && canSkip);
-      touch.classList.toggle('active', m.phase === 'fight');
+    sync(m, canSkip, paused) {
+      const live = m.phase === 'intro' || m.phase === 'fight' || m.phase === 'event';
+      skip.hidden = paused || !(m.phase === 'intro' && canSkip);
+      pauseBtn.hidden = paused || !live;
+      if (paused !== shownPaused) {
+        shownPaused = paused;
+        pauseScreen.hidden = !paused;
+        if (paused) resumeBtn.focus();
+      }
+      touch.classList.toggle('active', m.phase === 'fight' && !paused);
       if (m.phase === 'fight') {
         const label = currentWeapon(m.sides.A).label;
         if (weaponBtn.textContent !== label) weaponBtn.textContent = label;

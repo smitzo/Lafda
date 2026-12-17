@@ -1,5 +1,5 @@
 /** Real-time playback rate. Below 1 so the brawl is easier to follow; game logic still runs in game seconds. */
-export const GAME_SPEED = 0.9;
+export const GAME_SPEED = 0.95;
 
 export const WORLD_W = 960;
 export const WORLD_H = 540;

@@ -41,7 +41,21 @@ const screens = bindScreens({
     input.clearTaps();
   },
   onSkip: () => input.tap('skip'),
+  onPause: () => togglePause(),
+  onRestart: () => {
+    paused = false;
+    screens.rematch();
+  },
 });
+
+/** Pausing freezes the simulation; the scene stays drawn under the controls card. */
+let paused = false;
+const canPause = (): boolean => match.phase === 'intro' || match.phase === 'fight' || match.phase === 'event';
+function togglePause(): void {
+  if (!paused && !canPause()) return;
+  paused = !paused;
+  input.releaseAll();
+}
 
 let lastPhase = match.phase;
 let acc = 0;
@@ -53,6 +67,9 @@ function frame(now: number): void {
 
   if (match.phase === 'title' && input.consume('skip')) screens.start();
   if (match.phase === 'over' && input.consume('rematch')) screens.rematch();
+  if (input.consume('pause')) togglePause();
+  if (paused && !canPause()) paused = false;
+  if (paused) acc = 0;
 
   let steps = 0;
   while (acc >= STEP && steps < 40) {
@@ -74,7 +91,7 @@ function frame(now: number): void {
     }
     lastPhase = match.phase;
   }
-  screens.sync(match, seenIntro());
+  screens.sync(match, seenIntro(), paused);
 
   const view = fitCanvas(canvas as HTMLCanvasElement);
   renderMatch(ctx as CanvasRenderingContext2D, match, view, { reducedMotion: reducedMotionQuery.matches });

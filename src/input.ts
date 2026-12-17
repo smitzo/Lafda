@@ -2,7 +2,7 @@ import type { PlayerInput } from './game/types';
 
 /** Logical buttons shared by keyboard and touch. Hold buttons are read each step; tap buttons fire once. */
 export type HoldKey = 'left' | 'right' | 'up' | 'down' | 'punch' | 'throw';
-export type TapKey = 'skip' | 'rematch' | 'start' | 'cycle' | 'bhai' | 'dodge';
+export type TapKey = 'skip' | 'rematch' | 'start' | 'cycle' | 'bhai' | 'dodge' | 'pause' | 'cameo';
 
 const KEY_MAP: Record<string, HoldKey | TapKey> = {
   KeyA: 'left',
@@ -22,7 +22,8 @@ const KEY_MAP: Record<string, HoldKey | TapKey> = {
   ShiftLeft: 'dodge',
   ShiftRight: 'dodge',
   Enter: 'skip',
-  Escape: 'skip',
+  Escape: 'pause',
+  KeyP: 'pause',
   KeyR: 'rematch',
 };
 
@@ -105,6 +106,13 @@ export class Input {
   }
 
   clearTaps(): void {
+    this.taps.clear();
+  }
+
+  /** Forget everything held, e.g. when pausing so no key stays stuck down. */
+  releaseAll(): void {
+    this.held.clear();
+    this.pressedOnce.clear();
     this.taps.clear();
   }
 

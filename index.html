@@ -20,6 +20,30 @@
       </section>
 
       <button id="skip-btn" class="btn btn-small skip" type="button" hidden>Skip ▶▶</button>
+      <button id="pause-btn" class="btn btn-small pause" type="button" aria-label="Pause" hidden>II</button>
+
+      <section id="pause-screen" class="overlay" aria-labelledby="pause-heading" hidden>
+        <div class="pause-card">
+          <h2 id="pause-heading" class="result">RUKO ZARA!</h2>
+          <table class="controls">
+            <thead><tr><th>Action</th><th>Keyboard</th><th>Touch</th></tr></thead>
+            <tbody>
+              <tr><td>Move</td><td>A D (or ← →)</td><td>◀ ▶</td></tr>
+              <tr><td>Walk up / down the street</td><td>W S (or ↑ ↓)</td><td></td></tr>
+              <tr><td>Punch</td><td>J or Space</td><td>PUNCH</td></tr>
+              <tr><td>Throw: hold to charge, release</td><td>K</td><td>THROW</td></tr>
+              <tr><td>Dodge</td><td>Shift or double-tap</td><td>DODGE</td></tr>
+              <tr><td>Switch weapon</td><td>L or Q</td><td>weapon</td></tr>
+              <tr><td>Call bhai (max 3)</td><td>B</td><td>BHAI</td></tr>
+              <tr><td>Pause / resume</td><td>Esc or P</td><td>II</td></tr>
+            </tbody>
+          </table>
+          <div class="row">
+            <button id="resume-btn" class="btn btn-primary" type="button">Resume</button>
+            <button id="restart-btn" class="btn" type="button">Naya lafda</button>
+          </div>
+        </div>
+      </section>
 
       <section id="over-screen" class="overlay" aria-live="polite" hidden>
         <div class="over-layout">
