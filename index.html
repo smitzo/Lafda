@@ -14,35 +14,21 @@
       <section id="title-screen" class="overlay" aria-labelledby="title-heading">
         <h1 id="title-heading" class="logo">LAFDA!</h1>
         <p class="tagline">Kandha takraya. Ab toh lafda hoga.</p>
-        <fieldset class="picker" aria-label="Fighting style">
-          <legend>Kaise ladoge?</legend>
-          <label class="pick">
-            <input type="radio" name="style" value="brawler" checked />
-            <span class="pick-card"><b>HAATH SE</b><small>Up close: punch-punch-kick, flying kicks, brick in the fist when angry</small></span>
-          </label>
-          <label class="pick">
-            <input type="radio" name="style" value="thrower" />
-            <span class="pick-card"><b>DIMAAG SE</b><small>Stay away: quick, cheap throws and faster feet, weaker punches</small></span>
-          </label>
-        </fieldset>
-        <fieldset class="picker picker-small" aria-label="Helper">
-          <legend>Mushkil mein kise bulaoge? (E)</legend>
-          <label class="pick">
-            <input type="radio" name="helper" value="surprise" checked />
-            <span class="pick-card"><b>SURPRISE!</b><small>Koi bhi aa sakta hai</small></span>
-          </label>
-          <label class="pick">
-            <input type="radio" name="helper" value="mummy" />
-            <span class="pick-card"><b>MUMMY</b><small>Belan se sab ki dhulai</small></span>
-          </label>
-          <label class="pick">
-            <input type="radio" name="helper" value="papa" />
-            <span class="pick-card"><b>PAPA</b><small>Belt ki ek SNAP</small></span>
-          </label>
-        </fieldset>
-        <button id="start-btn" class="btn btn-primary" type="button">Start lafda</button>
+        <button id="start-btn" class="btn btn-primary btn-play" type="button" aria-label="Start lafda">KHELO ▶</button>
         <p class="hint kbd-hint">A D move · J punch · K throw (hold to set range) · Shift or double-tap to dodge · L weapon · B bhai · E bulao</p>
         <p class="hint rotate-hint">Phone ghuma ke khelo: landscape mein bada lafda.</p>
+      </section>
+
+      <section id="style-screen" class="overlay overlay-light" aria-labelledby="style-heading" hidden>
+        <h2 id="style-heading" class="result">Kaise ladoge?</h2>
+        <div class="picker">
+          <button class="pick-card" type="button" data-style="brawler">
+            <b>HAATH SE</b><small>Up close: punch-punch-kick, flying kicks, brick in the fist when angry</small><kbd>J</kbd>
+          </button>
+          <button class="pick-card" type="button" data-style="thrower">
+            <b>DIMAAG SE</b><small>Stay away: quick, cheap throws and faster feet, weaker punches</small><kbd>K</kbd>
+          </button>
+        </div>
       </section>
 
       <button id="skip-btn" class="btn btn-small skip" type="button" hidden>Skip ▶▶</button>
@@ -64,7 +50,7 @@
               <tr><td>Dodge (Haath se: punch mid-dodge = flying kick)</td><td>Shift or double-tap</td><td>DODGE</td></tr>
               <tr><td>Switch weapon</td><td>L or Q</td><td>weapon</td></tr>
               <tr><td>Call bhai (max 3)</td><td>B</td><td>BHAI</td></tr>
-              <tr><td>Call your helper or a surprise (costs gussa)</td><td>E</td><td>BULAO</td></tr>
+              <tr><td>Call a surprise helper (costs gussa)</td><td>E</td><td>BULAO</td></tr>
               <tr><td>Cheat box: type dogesh, mummy, papa, saanp, momdad… then Enter</td><td>/ or T</td><td>⌨</td></tr>
               <tr><td>Pause / resume</td><td>Esc or P</td><td>II</td></tr>
             </tbody>

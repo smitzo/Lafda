@@ -2,7 +2,7 @@ import { bhaisLeft } from '../game/bhai';
 import { canCallHelper } from '../game/helpers';
 import { buildNews } from '../game/news';
 import { renderNewsCard } from '../render/newsCard';
-import type { Match } from '../game/types';
+import type { Match, Style } from '../game/types';
 import { currentWeapon } from '../game/weapons';
 
 export interface ScreenHandlers {
@@ -10,31 +10,29 @@ export interface ScreenHandlers {
   onRematch: () => void;
   onSkip: () => void;
   onPause: () => void;
+  /** The player answered "hand to hand or throw?". */
+  onStyle: (style: Style) => void;
   /** A cheat code was typed and submitted. */
   onCheat: (typed: string) => void;
   onRestart: () => void;
 }
 
-/** Reads a radio group on the title screen, remembering the last choice between visits. */
-export function readPick<T extends string>(name: string, allowed: readonly T[], fallback: T): T {
-  const checked = document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value as T | undefined;
-  const value = checked && allowed.includes(checked) ? checked : fallback;
+const STYLE_KEY = 'lafda.style';
+
+/** The fighting style picked last time, offered first next time. */
+export function lastStyle(): Style {
   try {
-    localStorage.setItem(`lafda.pick.${name}`, value);
+    return localStorage.getItem(STYLE_KEY) === 'thrower' ? 'thrower' : 'brawler';
   } catch {
-    /* storage unavailable */
+    return 'brawler';
   }
-  return value;
 }
 
-/** Restores remembered title-screen choices. */
-export function restorePicks(): void {
-  for (const input of document.querySelectorAll<HTMLInputElement>('.picker input[type="radio"]')) {
-    try {
-      if (localStorage.getItem(`lafda.pick.${input.name}`) === input.value) input.checked = true;
-    } catch {
-      return;
-    }
+export function rememberStyle(style: Style): void {
+  try {
+    localStorage.setItem(STYLE_KEY, style);
+  } catch {
+    /* storage unavailable */
   }
 }
 
@@ -77,6 +75,9 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
   const resumeBtn = el<HTMLButtonElement>('#resume-btn');
   const restartBtn = el<HTMLButtonElement>('#restart-btn');
   let shownPaused = false;
+  const styleScreen = el<HTMLElement>('#style-screen');
+  const styleCards = [...styleScreen.querySelectorAll<HTMLButtonElement>('[data-style]')];
+  for (const card of styleCards) card.addEventListener('click', () => handlers.onStyle(card.dataset.style as Style));
   const cheatBox = el<HTMLFormElement>('#cheat-box');
   const cheatInput = el<HTMLInputElement>('#cheat-input');
   const closeCheat = (): void => {
@@ -188,6 +189,12 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
       shownPhase = m.phase;
       if (m.phase !== 'over') clearCard();
       title.hidden = m.phase !== 'title';
+      styleScreen.hidden = m.phase !== 'choose';
+      if (m.phase === 'choose') {
+        const last = lastStyle();
+        for (const card of styleCards) card.classList.toggle('last', card.dataset.style === last);
+        styleCards.find((c) => c.dataset.style === last)?.focus();
+      }
       over.hidden = m.phase !== 'over';
       if (m.phase === 'over' && m.result) {
         const text = resultText(m);

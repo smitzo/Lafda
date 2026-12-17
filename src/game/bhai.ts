@@ -7,7 +7,7 @@ import type { ArrivalStyle, Fighter, Match, SideId } from './types';
 export const BHAI = {
   max: 3,
   cooldown: 7,
-  hp: 110,
+  hp: 145,
   arriveTime: 1.1,
 } as const;
 

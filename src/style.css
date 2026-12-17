@@ -577,3 +577,47 @@ a.btn {
     font-size: 13px;
   }
 }
+
+.btn-play {
+  font-size: 34px;
+  padding: 12px 42px;
+}
+
+.overlay-light {
+  background: rgb(26 26 26 / 25%);
+}
+
+button.pick-card {
+  font: inherit;
+  color: var(--ink);
+  position: relative;
+}
+
+button.pick-card:hover,
+button.pick-card:focus-visible,
+button.pick-card.last {
+  background: var(--yellow);
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+button.pick-card:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+
+.pick-card kbd {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font: 700 14px/1 ui-monospace, monospace;
+  border: 2px solid var(--ink);
+  padding: 2px 6px;
+  background: var(--paper);
+}
+
+@media (pointer: coarse) {
+  .pick-card kbd {
+    display: none;
+  }
+}

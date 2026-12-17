@@ -12,7 +12,7 @@ import { updateCutscene, updateProjectiles } from './projectiles';
 import { separate } from './spacing';
 import { createRng } from './rng';
 import { applyStyle } from './moves';
-import type { Match, PlayerInput, SideId, Style } from './types';
+import type { Match, PlayerInput, SideId, Style, Phase } from './types';
 import { cycleWeapon } from './weapons';
 
 export interface MatchOptions {
@@ -40,6 +40,7 @@ export function createMatch(seed: number): Match {
     event: null,
     cutscene: null,
     helpers: [],
+    askStyle: false,
     playerHelper: 'surprise',
     stats: { topWeapon: -1, nukes: 0, helpers: [], playerThrows: 0 },
     nextId: 1,
@@ -68,6 +69,15 @@ export function setPlayerStyle(m: Match, style: Style): void {
   if (me) applyStyle(me, style);
 }
 
+const afterIntro = (m: Match): Phase => (m.askStyle ? 'choose' : 'fight');
+
+/** The player's answer to "hand to hand or throw?": applies it and starts the fight. */
+export function chooseStyle(m: Match, style: Style): void {
+  if (m.phase !== 'choose') return;
+  setPlayerStyle(m, style);
+  m.phase = 'fight';
+}
+
 export function startIntro(m: Match): void {
   m.phase = 'intro';
   m.intro.t = 0;
@@ -78,7 +88,7 @@ export function skipIntro(m: Match): void {
   if (m.phase !== 'intro') return;
   m.intro.t = INTRO.slamEnd;
   applyIntro(m);
-  m.phase = 'fight';
+  m.phase = afterIntro(m);
 }
 
 function stepIntro(m: Match, dt: number): void {
@@ -86,7 +96,7 @@ function stepIntro(m: Match, dt: number): void {
   // The "LAFDA!" slam shakes the screen once.
   if (m.intro.t >= INTRO.line2End && m.intro.t - dt < INTRO.line2End) m.shake = 12;
   applyIntro(m);
-  if (m.intro.t >= INTRO.slamEnd) m.phase = 'fight';
+  if (m.intro.t >= INTRO.slamEnd) m.phase = afterIntro(m);
 }
 
 function stepFight(m: Match, dt: number, input: PlayerInput, opts: MatchOptions): void {

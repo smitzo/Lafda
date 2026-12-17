@@ -1,15 +1,13 @@
 import './style.css';
 import { GAME_SPEED, STEP } from './game/constants';
-import { createMatch, setPlayerStyle, startIntro, stepMatch } from './game/match';
-import { tryCheat, type HelperPick } from './game/helpers';
+import { chooseStyle, createMatch, setPlayerStyle, startIntro, stepMatch } from './game/match';
+import { tryCheat } from './game/helpers';
 import { armedWith } from './game/moves';
 import type { Match, Style } from './game/types';
 import { Input } from './input';
 import { renderMatch } from './render/scene';
 import { fitCanvas } from './render/view';
-import { bindScreens, readPick, restorePicks } from './ui/screens';
-
-restorePicks();
+import { bindScreens, lastStyle, rememberStyle } from './ui/screens';
 
 const SEEN_INTRO_KEY = 'lafda.seenIntro';
 const params = new URLSearchParams(location.search);
@@ -34,26 +32,34 @@ const seenIntro = (): boolean => {
   }
 };
 
-/** Title-screen choices: fighting style and who comes when you press E. */
-function applyPicks(m: Match): void {
-  setPlayerStyle(m, readPick<Style>('style', ['brawler', 'thrower'], 'brawler'));
-  m.playerHelper = readPick<HelperPick>('helper', ['surprise', 'mummy', 'papa'], 'surprise');
+/** Every match: bots pick for themselves; a human is asked after the intro (autoplay keeps the last style). */
+function prepare(m: Match): void {
+  m.askStyle = !autoplay;
+  if (autoplay) setPlayerStyle(m, lastStyle());
+}
+
+function pickStyle(style: Style): void {
+  rememberStyle(style);
+  chooseStyle(match, style);
+  // The J/K that answered must not also punch or start a throw.
+  input.releaseAll();
 }
 
 const screens = bindScreens({
   onStart: () => {
-    applyPicks(match);
+    prepare(match);
     startIntro(match);
     input.clearTaps();
   },
   onRematch: () => {
     match = createMatch(newSeed());
-    applyPicks(match);
+    prepare(match);
     startIntro(match);
     input.clearTaps();
   },
   onSkip: () => input.tap('skip'),
   onPause: () => togglePause(),
+  onStyle: (style) => pickStyle(style),
   onCheat: (typed) => {
     tryCheat(match, typed);
   },
@@ -90,6 +96,12 @@ function frame(now: number): void {
   let steps = 0;
   while (acc >= STEP && steps < 40) {
     const playerInput = input.read();
+    if (match.phase === 'choose') {
+      // J = hand to hand, K = throw, Enter = same as last time.
+      if (playerInput.punch) pickStyle('brawler');
+      else if (playerInput.throw) pickStyle('thrower');
+      else if (playerInput.skip) pickStyle(lastStyle());
+    }
     // Skipping is only offered after the intro has been seen once.
     if (!seenIntro()) playerInput.skip = false;
     stepMatch(match, playerInput, { autoplay });

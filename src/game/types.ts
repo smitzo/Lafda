@@ -2,7 +2,8 @@ import type { Item } from './constants';
 import type { Rng } from './rng';
 
 export type SideId = 'A' | 'B';
-export type Phase = 'title' | 'intro' | 'fight' | 'event' | 'over';
+/** 'choose': the intro is over and the player is picking a fighting style. */
+export type Phase = 'title' | 'intro' | 'choose' | 'fight' | 'event' | 'over';
 export type EventKind = 'mummy' | 'papa' | 'police';
 export type Build = 'hero' | 'bhai';
 export type FighterState = 'idle' | 'walk' | 'punch' | 'kick' | 'flykick' | 'throw' | 'dodge' | 'hurt' | 'flee' | 'ko';
@@ -214,6 +215,8 @@ export interface Match {
   event: MatchEvent | null;
   cutscene: Cutscene | null;
   helpers: Helper[];
+  /** Ask the player for a fighting style after the intro instead of going straight to the fight. */
+  askStyle: boolean;
   /** What the player brings: a fixed helper or a surprise roll. */
   playerHelper: HelperId | 'surprise';
   stats: MatchStats;

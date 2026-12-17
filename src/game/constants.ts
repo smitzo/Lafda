@@ -9,7 +9,7 @@ export const ARENA_MAX = 920;
 export const STEP = 1 / 60;
 
 export const FIGHTER = {
-  maxHp: 150,
+  maxHp: 200,
   speed: 175,
   bodyW: 36,
   bodyH: 96,

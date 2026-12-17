@@ -5,11 +5,11 @@ import type { EventKind, Match } from './types';
 
 export const EVENTS = {
   /** No random ending before this many seconds of fighting. */
-  minFightT: 25,
+  minFightT: 40,
   /** Chance per second of an ending once the minimum has passed. */
-  chancePerSecond: 0.025,
+  chancePerSecond: 0.02,
   /** The police always turn up eventually, so no fight runs forever. */
-  policeAt: 150,
+  policeAt: 180,
   duration: 3.6,
   fleeSpeed: 330,
 } as const;

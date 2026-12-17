@@ -27,7 +27,7 @@ npm run test:e2e                 # desktop + phone smoke tests on the build
 
 ## Controls
 
-Before the fight, pick a style: **Haath se** (hand-to-hand: tougher, kicks, a stone and then a brick in the fist as anger rises) or **Dimaag se** (stay away: faster, cheaper throws, quicker feet, weaker punches).
+After the shoulder-bump intro, pick a style (J or K, or tap): **Haath se** (hand-to-hand: tougher, kicks, a stone and then a brick in the fist as anger rises) or **Dimaag se** (stay away: faster, cheaper throws, quicker feet, weaker punches).
 
 | Action | Keyboard | Touch |
 |---|---|---|
@@ -38,15 +38,15 @@ Before the fight, pick a style: **Haath se** (hand-to-hand: tougher, kicks, a st
 | Switch weapon | L or Q | weapon button |
 | Call bhai (max 3) | B | BHAI |
 | Skip intro (after the first time) | Enter or Space | Skip |
-| Call your helper, or a surprise (costs 35 gussa, 16 s cooldown) | E | BULAO |
+| Call a surprise helper (costs 35 gussa, 16 s cooldown) | E | BULAO |
 | Cheat box: type a helper's name, then Enter | / or T | ⌨ |
 | Pause / resume (shows these controls) | Esc or P | II |
 | Rematch | R | Rematch |
 
 ## Surprise helpers
 
-On the title screen choose who comes when you press E: **Surprise!** (a random
-helper each time), **Mummy** or **Papa**. The other gang calls surprises too.
+Press E and a random helper from your unlocked roster comes running. The other
+gang calls surprises too.
 
 | Helper | What happens |
 |---|---|

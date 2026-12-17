@@ -8,6 +8,12 @@ declare global {
 
 const phase = (page: Page): Promise<string> => page.evaluate(() => window.__lafda.phase);
 
+/** After the intro the game asks "hand to hand or throw?"; answer it to start the fight. */
+async function pickStyle(page: Page, style: 'HAATH SE' | 'DIMAAG SE' = 'HAATH SE'): Promise<void> {
+  await expect.poll(() => phase(page), { timeout: 15_000 }).toBe('choose');
+  await page.getByRole('button', { name: new RegExp(style) }).click();
+}
+
 test('intro plays, the fight starts and an ending is reached', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -40,7 +46,8 @@ test('intro plays, the fight starts and an ending is reached', async ({ page }) 
 test('player can throw and call a bhai with keyboard or touch', async ({ page, isMobile }) => {
   await page.goto('/?speed=8&seed=3');
   await page.getByRole('button', { name: 'Start lafda' }).click();
-  await expect.poll(() => phase(page), { timeout: 10_000 }).toBe('fight');
+  await pickStyle(page);
+  await expect.poll(() => phase(page)).toBe('fight');
 
   if (isMobile) {
     await expect(page.locator('#touch-controls')).toBeVisible();
@@ -59,7 +66,8 @@ test('player can throw and call a bhai with keyboard or touch', async ({ page, i
 test('player can dodge and charge a throw', async ({ page, isMobile }) => {
   await page.goto('/?seed=3&speed=2');
   await page.getByRole('button', { name: 'Start lafda' }).click();
-  await expect.poll(() => phase(page), { timeout: 10_000 }).toBe('fight');
+  await pickStyle(page);
+  await expect.poll(() => phase(page)).toBe('fight');
   const hero = () => page.evaluate(() => window.__lafda.stats.hero);
 
   if (isMobile) await page.locator('[data-key="dodge"]').tap();
