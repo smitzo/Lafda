@@ -1,0 +1,99 @@
+import './style.css';
+import { STEP } from './game/constants';
+import { createMatch, startIntro, stepMatch } from './game/match';
+import type { Match } from './game/types';
+import { Input } from './input';
+import { renderMatch } from './render/scene';
+import { fitCanvas } from './render/view';
+import { bindScreens } from './ui/screens';
+
+const SEEN_INTRO_KEY = 'lafda.seenIntro';
+const params = new URLSearchParams(location.search);
+const autoplay = params.has('autoplay');
+const speed = Math.min(16, Math.max(0.25, Number(params.get('speed')) || 1));
+const fixedSeed = params.has('seed') ? Number(params.get('seed')) : null;
+
+const canvas = document.querySelector<HTMLCanvasElement>('#stage');
+const ctx = canvas?.getContext('2d');
+if (!canvas || !ctx) throw new Error('Canvas not supported');
+
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const input = new Input(window, document.querySelector('#touch-controls'));
+const newSeed = (): number => fixedSeed ?? Math.floor(Math.random() * 2 ** 31);
+
+let match: Match = createMatch(newSeed());
+const seenIntro = (): boolean => {
+  try {
+    return localStorage.getItem(SEEN_INTRO_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const screens = bindScreens({
+  onStart: () => {
+    startIntro(match);
+    input.clearTaps();
+  },
+  onRematch: () => {
+    match = createMatch(newSeed());
+    startIntro(match);
+    input.clearTaps();
+  },
+  onSkip: () => input.tap('skip'),
+});
+
+let lastPhase = match.phase;
+let acc = 0;
+let last = performance.now();
+
+function frame(now: number): void {
+  acc += Math.min(0.1, (now - last) / 1000) * speed;
+  last = now;
+
+  if (match.phase === 'title' && input.consume('skip')) screens.start();
+  if (match.phase === 'over' && input.consume('rematch')) screens.rematch();
+
+  let steps = 0;
+  while (acc >= STEP && steps < 40) {
+    const playerInput = input.read();
+    // Skipping is only offered after the intro has been seen once.
+    if (!seenIntro()) playerInput.skip = false;
+    stepMatch(match, playerInput, { autoplay });
+    acc -= STEP;
+    steps++;
+  }
+
+  if (match.phase !== lastPhase) {
+    if (lastPhase === 'intro') {
+      try {
+        localStorage.setItem(SEEN_INTRO_KEY, '1');
+      } catch {
+        /* storage unavailable: intro just stays unskippable */
+      }
+    }
+    lastPhase = match.phase;
+  }
+  screens.sync(match, seenIntro());
+
+  const view = fitCanvas(canvas as HTMLCanvasElement);
+  renderMatch(ctx as CanvasRenderingContext2D, match, view, { reducedMotion: reducedMotionQuery.matches });
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
+
+// Read-only hook for automated smoke tests.
+Object.defineProperty(window, '__lafda', {
+  value: {
+    get phase() {
+      return match.phase;
+    },
+    get result() {
+      return match.result;
+    },
+    get introLines() {
+      return [match.intro.variation.line1, match.intro.variation.line2];
+    },
+  },
+});

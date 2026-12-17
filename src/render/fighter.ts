@@ -1,0 +1,183 @@
+import { FIGHTER, GROUND_Y, PALETTE } from '../game/constants';
+import type { Fighter } from '../game/types';
+import { star } from './draw';
+
+type Ctx = CanvasRenderingContext2D;
+
+const INK = PALETTE.ink;
+
+function limb(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, color: string, width: number): void {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = width + 5;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+function circle(ctx: Ctx, x: number, y: number, r: number, fill: string): void {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+export interface FighterDrawOptions {
+  highlight?: boolean;
+  time: number;
+}
+
+/** Draws one cartoon fighter in world space. Facing right is the canonical pose; left is mirrored. */
+export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): void {
+  const s = f.look.scale;
+  const baseY = GROUND_Y + f.depth;
+  const ko = f.state === 'ko';
+  const lying = ko && f.koY === 0 && f.koVy === 0;
+
+  // Ground shadow.
+  ctx.save();
+  ctx.fillStyle = 'rgba(26, 26, 26, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(f.x, baseY + 2, lying ? 48 : 26, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(f.x, baseY + f.koY);
+  if (ko) {
+    // Lying flat: shift so the body is centred on the shadow.
+    ctx.translate(lying ? -Math.sign(f.koAngle) * 49 * s : 0, lying ? -14 : -50 * s);
+    ctx.rotate(f.koAngle);
+    ctx.translate(0, lying ? 0 : 50 * s);
+  }
+  ctx.scale(f.facing * s, s);
+
+  const hurt = f.state === 'hurt';
+  if (hurt) ctx.rotate(-0.12);
+  const walking = f.state === 'walk';
+  const swing = walking ? Math.sin(f.walkPhase) * 0.55 : 0;
+  const bob = walking ? Math.abs(Math.sin(f.walkPhase)) * -3 : 0;
+  const hipY = -42 + bob;
+  const shoulderY = -80 + bob;
+  const headY = -98 + bob;
+
+  // Legs.
+  limb(ctx, -4, hipY, -4 + Math.sin(swing) * 30, 0, f.look.pants, 9);
+  limb(ctx, 6, hipY, 6 - Math.sin(swing) * 30, 0, f.look.pants, 9);
+
+  // Back arm.
+  const punching = f.state === 'punch';
+  limb(ctx, -6, shoulderY + 6, -14 - swing * 14, shoulderY + 34, f.look.skin, 8);
+
+  // Torso.
+  ctx.fillStyle = f.look.shirt;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(-16, shoulderY, 32, hipY - shoulderY + 4, 8);
+  ctx.fill();
+  ctx.stroke();
+  // Collar.
+  ctx.beginPath();
+  ctx.moveTo(-6, shoulderY);
+  ctx.lineTo(0, shoulderY + 9);
+  ctx.lineTo(6, shoulderY);
+  ctx.stroke();
+
+  // Front arm: straight out when punching.
+  const extend = punching ? Math.min(f.stateT / FIGHTER.punchHitAt, 1) : 0;
+  const handX = punching ? 18 + extend * 30 : 10 + swing * 14;
+  const handY = punching ? shoulderY + 10 : shoulderY + 34;
+  limb(ctx, 6, shoulderY + 6, handX, handY, f.look.skin, 8);
+  circle(ctx, handX, handY, punching ? 8 : 6, f.look.skin);
+
+  // Head.
+  circle(ctx, 0, headY, 15, f.look.skin);
+  ctx.fillStyle = INK;
+  if (f.look.hair === 0) {
+    ctx.beginPath();
+    ctx.arc(0, headY - 2, 15, Math.PI, Math.PI * 2);
+    ctx.fill();
+  } else if (f.look.hair === 1) {
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      ctx.moveTo(-14 + i * 7, headY - 8);
+      ctx.lineTo(-11 + i * 7, headY - 24);
+      ctx.lineTo(-7 + i * 7, headY - 8);
+    }
+    ctx.fill();
+  } else {
+    ctx.fillRect(-15, headY - 19, 30, 9);
+  }
+
+  // Face.
+  if (ko) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.5;
+    for (const ex of [3, 10]) {
+      ctx.beginPath();
+      ctx.moveTo(ex - 3, headY - 4);
+      ctx.lineTo(ex + 3, headY + 2);
+      ctx.moveTo(ex + 3, headY - 4);
+      ctx.lineTo(ex - 3, headY + 2);
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillRect(8, headY - 3, 4, 4);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(3, headY - 9);
+    ctx.lineTo(13, headY - 5);
+    ctx.stroke();
+    if (f.look.glasses) {
+      ctx.lineWidth = 2;
+      ctx.strokeRect(5, headY - 6, 9, 7);
+    }
+  }
+  if (f.look.mustache) ctx.fillRect(4, headY + 4, 10, 3);
+  if (punching || hurt || ko) {
+    ctx.beginPath();
+    ctx.ellipse(9, headY + 9, 3.5, hurt || ko ? 4 : 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Dizzy stars over a fighter lying down.
+  if (lying) {
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const a = opts.time * 4 + (i * Math.PI * 2) / 3;
+      star(ctx, f.x + Math.sign(f.koAngle) * 49 * s + Math.cos(a) * 20, baseY - 40 + Math.sin(a) * 6, 6);
+      ctx.fillStyle = PALETTE.yellow;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Marker over the player's fighter.
+  if (opts.highlight && !ko) {
+    const y = baseY - 128 * s + Math.sin(opts.time * 6) * 3;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(f.x - 9, y - 10);
+    ctx.lineTo(f.x + 9, y - 10);
+    ctx.lineTo(f.x, y);
+    ctx.closePath();
+    ctx.fillStyle = PALETTE.paper;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.restore();
+  }
+}

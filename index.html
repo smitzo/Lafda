@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFD23F" />
+    <meta name="description" content="Lafda: a shoulder bump escalates into a cartoon street war." />
+    <title>Lafda</title>
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="stage" aria-label="Lafda game stage" role="img"></canvas>
+
+      <section id="title-screen" class="overlay" aria-labelledby="title-heading">
+        <h1 id="title-heading" class="logo">LAFDA!</h1>
+        <p class="tagline">Kandha takraya. Ab toh lafda hoga.</p>
+        <button id="start-btn" class="btn btn-primary" type="button">Start lafda</button>
+        <p class="hint kbd-hint">Keyboard: ← → move · J / Space punch</p>
+        <p class="hint rotate-hint">Phone ghuma ke khelo: landscape mein bada lafda.</p>
+      </section>
+
+      <button id="skip-btn" class="btn btn-small skip" type="button" hidden>Skip ▶▶</button>
+
+      <section id="over-screen" class="overlay" aria-live="polite" hidden>
+        <h2 id="result-heading" class="result"></h2>
+        <p id="result-sub" class="tagline"></p>
+        <div class="row">
+          <button id="rematch-btn" class="btn btn-primary" type="button">Rematch (R)</button>
+        </div>
+      </section>
+
+      <div id="touch-controls" aria-hidden="true">
+        <div class="pad left">
+          <button class="tbtn" data-key="left" type="button" tabindex="-1">◀</button>
+          <button class="tbtn" data-key="right" type="button" tabindex="-1">▶</button>
+        </div>
+        <div class="pad right">
+          <button class="tbtn big" data-key="punch" type="button" tabindex="-1">PUNCH</button>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
