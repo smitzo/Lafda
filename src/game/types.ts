@@ -23,6 +23,14 @@ export interface Look {
   mustache: boolean;
   glasses: boolean;
   scale: number;
+  /** Shirt print for heroes (bhais wear a vest). */
+  pattern: 'plain' | 'stripes' | 'checks' | 'print';
+  beard: 'none' | 'stubble' | 'full';
+  headwear: 'none' | 'cap' | 'topi';
+  extra: 'none' | 'watch' | 'kada' | 'gamchha';
+  chappal: string;
+  /** Second colour for caps and prints. */
+  accent: string;
 }
 
 export interface Fighter {
