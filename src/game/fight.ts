@@ -1,26 +1,56 @@
+import { updateArrival } from './bhai';
 import { ALLY_TUNING, BOT_TUNING, botInput } from './bot';
 import { resolvePunch, updateKo } from './combat';
 import { ARENA_MAX, ARENA_MIN, FIGHTER } from './constants';
-import { enemySide, isAlive, nearestEnemy, sideFighters } from './fighters';
-import type { Fighter, FighterInput, Match, SideId } from './types';
+import { enemySide, isActive, isAlive, nearestEnemy, sideFighters } from './fighters';
+import { launch } from './projectiles';
+import type { Fighter, FighterInput, Match, PlayerInput, SideId } from './types';
+import { currentWeapon, isUnlocked, weapon } from './weapons';
 
 /** How long after the last knockout the match waits before showing results. */
 export const KO_END_DELAY = 1.3;
 
 /** Picks an input source for every fighter: the player's controlled fighter, otherwise AI. */
-export function inputFor(m: Match, f: Fighter, dt: number, player: FighterInput, autoplay: boolean): FighterInput {
-  if (f.id === m.controlledId && !autoplay) return player;
+export function inputFor(m: Match, f: Fighter, dt: number, player: PlayerInput, autoplay: boolean): FighterInput {
+  if (f.id === m.controlledId) {
+    if (autoplay) return botInput(m, f, dt, BOT_TUNING);
+    return { move: player.move, punch: player.punch, throw: player.throw ? currentWeapon(m.sides.A).id : null };
+  }
   return botInput(m, f, dt, f.side === 'A' ? ALLY_TUNING : BOT_TUNING);
 }
 
+function startAction(m: Match, f: Fighter, input: FighterInput): boolean {
+  if (input.throw && f.throwCd <= 0 && isUnlocked(input.throw, m.sides[f.side].anger)) {
+    f.state = 'throw';
+    f.stateT = 0;
+    f.throwPending = input.throw;
+    f.throwCd = weapon(input.throw).cooldown;
+    return true;
+  }
+  if (input.punch && f.punchCd <= 0) {
+    f.state = 'punch';
+    f.stateT = 0;
+    f.punchCd = FIGHTER.punchCooldown;
+    f.punchPending = true;
+    return true;
+  }
+  return false;
+}
+
 export function updateFighter(m: Match, f: Fighter, input: FighterInput, dt: number): void {
+  if (f.arrival) {
+    updateArrival(m, f, dt);
+    return;
+  }
   f.stateT += dt;
   f.punchCd = Math.max(0, f.punchCd - dt);
+  f.throwCd = Math.max(0, f.throwCd - dt);
 
   if (f.state === 'ko') {
     updateKo(m, f, dt);
     f.x += f.vx * dt;
     f.vx *= Math.exp(-(f.koY < 0 ? 0.5 : 6) * dt);
+    f.x = Math.min(ARENA_MAX + 50, Math.max(ARENA_MIN - 50, f.x));
     return;
   }
 
@@ -36,18 +66,17 @@ export function updateFighter(m: Match, f: Fighter, input: FighterInput, dt: num
       resolvePunch(m, f);
     }
     if (f.stateT >= FIGHTER.punchDuration) f.state = 'idle';
-  } else {
+  } else if (f.state === 'throw') {
+    if (f.throwPending && f.stateT >= FIGHTER.throwReleaseAt) {
+      launch(m, f, f.throwPending, target ? target.x : f.x + f.facing * 300);
+      f.throwPending = null;
+    }
+    if (f.stateT >= FIGHTER.throwDuration) f.state = 'idle';
+  } else if (!startAction(m, f, input)) {
     move = input.move;
     // Do not walk through the nearest enemy.
     if (target && move === f.facing && Math.abs(target.x - f.x) < 30) move = 0;
-    if (input.punch && f.punchCd <= 0) {
-      f.state = 'punch';
-      f.stateT = 0;
-      f.punchCd = FIGHTER.punchCooldown;
-      f.punchPending = true;
-    } else {
-      f.state = move !== 0 ? 'walk' : 'idle';
-    }
+    f.state = move !== 0 ? 'walk' : 'idle';
   }
 
   if (move !== 0) f.walkPhase += dt * 12;
@@ -59,12 +88,12 @@ export function updateFighter(m: Match, f: Fighter, input: FighterInput, dt: num
 /** Hands player control to the next standing teammate when the controlled fighter goes down. */
 export function ensureControl(m: Match): void {
   const current = m.fighters.find((f) => f.id === m.controlledId);
-  if (current && isAlive(current)) return;
-  const next = sideFighters(m, 'A', true)[0];
+  if (current && isAlive(current) && !current.arrival) return;
+  const next = sideFighters(m, 'A').find(isActive);
   if (next) m.controlledId = next.id;
 }
 
-/** Returns the winning side once one side has no standing fighters. */
+/** Returns the winning side once one side has no standing fighters (arriving bhais still count). */
 export function knockoutWinner(m: Match): SideId | null {
   for (const side of ['A', 'B'] as const) {
     if (sideFighters(m, side, true).length === 0) return enemySide(side);

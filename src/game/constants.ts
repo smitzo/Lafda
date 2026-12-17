@@ -6,17 +6,19 @@ export const ARENA_MAX = 920;
 export const STEP = 1 / 60;
 
 export const FIGHTER = {
-  maxHp: 100,
+  maxHp: 150,
   speed: 175,
   bodyW: 36,
   bodyH: 96,
   punchRange: 58,
-  punchDamage: 7,
-  punchCooldown: 0.42,
+  punchDamage: 5,
+  punchCooldown: 0.5,
   punchHitAt: 0.11,
   punchDuration: 0.24,
   knockback: 240,
   hurtTime: 0.22,
+  throwReleaseAt: 0.16,
+  throwDuration: 0.32,
 } as const;
 
 export const PALETTE = {

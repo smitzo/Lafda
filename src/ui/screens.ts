@@ -1,4 +1,6 @@
+import { bhaisLeft } from '../game/bhai';
 import type { Match } from '../game/types';
+import { currentWeapon } from '../game/weapons';
 
 export interface ScreenHandlers {
   onStart: () => void;
@@ -28,6 +30,9 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
   const heading = el<HTMLElement>('#result-heading');
   const sub = el<HTMLElement>('#result-sub');
   const touch = el<HTMLElement>('#touch-controls');
+  const weaponBtn = el<HTMLButtonElement>('#weapon-btn');
+  const bhaiBtn = el<HTMLButtonElement>('#bhai-btn');
+  const bhaiCount = bhaiBtn.querySelector<HTMLElement>('.count');
 
   let shownPhase = '';
 
@@ -42,6 +47,14 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
     sync(m, canSkip) {
       skip.hidden = !(m.phase === 'intro' && canSkip);
       touch.classList.toggle('active', m.phase === 'fight');
+      if (m.phase === 'fight') {
+        const label = currentWeapon(m.sides.A).label;
+        if (weaponBtn.textContent !== label) weaponBtn.textContent = label;
+        const left = bhaisLeft(m, 'A');
+        if (bhaiCount) bhaiCount.textContent = `×${left}`;
+        bhaiBtn.classList.toggle('used-up', left === 0);
+        bhaiBtn.classList.toggle('cooling', left > 0 && m.sides.A.bhaiCd > 0);
+      }
       if (m.phase === shownPhase) return;
       shownPhase = m.phase;
       title.hidden = m.phase !== 'title';

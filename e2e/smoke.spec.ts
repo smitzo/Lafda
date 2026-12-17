@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 declare global {
   interface Window {
-    __lafda: { phase: string; result: { winner: string } | null; introLines: string[] };
+    __lafda: { phase: string; result: { winner: string } | null; introLines: string[]; stats: { bhaisCalledA: number; topWeapon: number } };
   }
 }
 
@@ -31,4 +31,23 @@ test('intro plays, the fight starts and an ending is reached', async ({ page }) 
   await expect.poll(() => phase(page)).toBe('fight');
 
   expect(errors).toEqual([]);
+});
+
+test('player can throw and call a bhai with keyboard or touch', async ({ page, isMobile }) => {
+  await page.goto('/?speed=8&seed=3');
+  await page.getByRole('button', { name: 'Start lafda' }).click();
+  await expect.poll(() => phase(page), { timeout: 10_000 }).toBe('fight');
+
+  if (isMobile) {
+    await expect(page.locator('#touch-controls')).toBeVisible();
+    await page.locator('[data-key="bhai"]').tap();
+    await page.locator('[data-key="throw"]').tap();
+  } else {
+    await page.keyboard.press('b');
+    await page.keyboard.down('k');
+    await page.waitForTimeout(150);
+    await page.keyboard.up('k');
+  }
+  await expect.poll(() => page.evaluate(() => window.__lafda.stats.bhaisCalledA)).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__lafda.stats.topWeapon)).toBeGreaterThanOrEqual(0);
 });

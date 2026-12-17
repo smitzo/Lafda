@@ -19,15 +19,21 @@ export function createFighter(id: number, side: SideId, name: string, rng: Rng, 
     stateT: 0,
     punchCd: 0,
     punchPending: false,
+    throwCd: 0,
+    throwPending: null,
+    isBhai: false,
+    arrival: null,
     walkPhase: 0,
     koY: 0,
     koVy: 0,
     koAngle: 0,
-    ai: { thinkT: 0, move: 0, punch: false, gap: rng.range(40, 54) },
+    ai: { thinkT: 0, move: 0, punch: false, throw: null, gap: rng.range(40, 54) },
   };
 }
 
 export const isAlive = (f: Fighter): boolean => f.state !== 'ko';
+/** Standing and already in the fight (not still arriving). Only active fighters hit or get hit. */
+export const isActive = (f: Fighter): boolean => isAlive(f) && f.arrival === null;
 export const enemySide = (side: SideId): SideId => (side === 'A' ? 'B' : 'A');
 
 export function sideFighters(m: Match, side: SideId, aliveOnly = false): Fighter[] {
@@ -38,7 +44,7 @@ export function nearestEnemy(m: Match, f: Fighter): Fighter | null {
   let best: Fighter | null = null;
   let bestDist = Infinity;
   for (const o of m.fighters) {
-    if (o.side === f.side || !isAlive(o)) continue;
+    if (o.side === f.side || !isActive(o)) continue;
     const d = Math.abs(o.x - f.x);
     if (d < bestDist) {
       bestDist = d;

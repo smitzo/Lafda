@@ -1,10 +1,15 @@
+import { createSide, tickAnger } from './anger';
+import { callBhai, tickBhaiCooldowns } from './bhai';
+import { sideAi } from './bot';
 import { NAMES_A, NAMES_B, STEP } from './constants';
 import { updateEffects } from './effects';
 import { ensureControl, inputFor, KO_END_DELAY, knockoutWinner, lastKoAge, updateFighter } from './fight';
 import { createFighter } from './fighters';
 import { applyIntro, INTRO, makeVariation } from './intro';
+import { updateProjectiles } from './projectiles';
 import { createRng } from './rng';
 import type { Match, PlayerInput, SideId } from './types';
+import { cycleWeapon } from './weapons';
 
 export interface MatchOptions {
   /** Let the AI control the player's side too (demo mode, tests, clip recording). */
@@ -20,11 +25,15 @@ export function createMatch(seed: number): Match {
     time: 0,
     fightT: 0,
     fighters: [],
+    projectiles: [],
+    sides: { A: createSide(), B: createSide() },
     effects: [],
+    flash: 0,
     intro: { t: 0, variation: makeVariation(rng) },
     controlledId: 0,
     shake: 0,
     result: null,
+    stats: { topWeapon: -1, nukes: 0 },
     nextId: 1,
   };
   const names: Record<SideId, readonly string[]> = { A: NAMES_A, B: NAMES_B };
@@ -62,8 +71,20 @@ function stepIntro(m: Match, dt: number): void {
 }
 
 function stepFight(m: Match, dt: number, input: PlayerInput, opts: MatchOptions): void {
+  const autoplay = opts.autoplay ?? false;
   m.fightT += dt;
-  for (const f of m.fighters) updateFighter(m, f, inputFor(m, f, dt, input, opts.autoplay ?? false), dt);
+  tickAnger(m, dt);
+  tickBhaiCooldowns(m, dt);
+  if (!autoplay) {
+    if (input.cycle) cycleWeapon(m.sides.A);
+    if (input.bhai) callBhai(m, 'A');
+  } else {
+    sideAi(m, 'A', dt);
+  }
+  sideAi(m, 'B', dt);
+  // Copy: bhais may join mid-loop.
+  for (const f of [...m.fighters]) updateFighter(m, f, inputFor(m, f, dt, input, autoplay), dt);
+  updateProjectiles(m, dt);
   ensureControl(m);
   const winner = knockoutWinner(m);
   if (winner && lastKoAge(m) >= KO_END_DELAY) {
@@ -76,13 +97,15 @@ function stepFight(m: Match, dt: number, input: PlayerInput, opts: MatchOptions)
 export function stepMatch(m: Match, input: PlayerInput, opts: MatchOptions = {}, dt: number = STEP): void {
   m.time += dt;
   m.shake = Math.max(0, m.shake - 40 * dt);
+  m.flash = Math.max(0, m.flash - 1.6 * dt);
   if (m.phase === 'intro') {
     if (input.skip) skipIntro(m);
     else stepIntro(m, dt);
   } else if (m.phase === 'fight') {
     stepFight(m, dt, input, opts);
   } else if (m.phase === 'over') {
-    for (const f of m.fighters) updateFighter(m, f, { move: 0, punch: false }, dt);
+    for (const f of m.fighters) updateFighter(m, f, { move: 0, punch: false, throw: null }, dt);
+    updateProjectiles(m, dt);
   }
   updateEffects(m, dt);
 }

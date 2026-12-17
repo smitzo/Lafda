@@ -3,7 +3,9 @@ import type { Rng } from './rng';
 
 export type SideId = 'A' | 'B';
 export type Phase = 'title' | 'intro' | 'fight' | 'over';
-export type FighterState = 'idle' | 'walk' | 'punch' | 'hurt' | 'ko';
+export type FighterState = 'idle' | 'walk' | 'punch' | 'throw' | 'hurt' | 'ko';
+export type WeaponId = 'chappal' | 'stone' | 'brick' | 'bomb' | 'nuke';
+export type ArrivalStyle = 'run' | 'bike' | 'auto';
 
 export interface Look {
   skin: string;
@@ -31,24 +33,56 @@ export interface Fighter {
   stateT: number;
   punchCd: number;
   punchPending: boolean;
+  throwCd: number;
+  /** Weapon leaving the hand once the throw animation reaches release. */
+  throwPending: WeaponId | null;
+  isBhai: boolean;
+  /** Set while a called bhai is still arriving; arriving fighters cannot hit or be hit. */
+  arrival: { style: ArrivalStyle; t: number; fromX: number; toX: number } | null;
   walkPhase: number;
   /** KO flight: height above ground (negative = up), vertical speed, spin angle. */
   koY: number;
   koVy: number;
   koAngle: number;
-  ai: { thinkT: number; move: -1 | 0 | 1; punch: boolean; gap: number };
+  ai: { thinkT: number; move: -1 | 0 | 1; punch: boolean; throw: WeaponId | null; gap: number };
 }
 
 export interface FighterInput {
   move: -1 | 0 | 1;
   punch: boolean;
+  throw: WeaponId | null;
 }
 
-export interface PlayerInput extends FighterInput {
+export interface PlayerInput {
+  move: -1 | 0 | 1;
+  punch: boolean;
+  throw: boolean;
+  cycle: boolean;
+  bhai: boolean;
   skip: boolean;
 }
 
-export type EffectKind = 'text' | 'star' | 'dust';
+export interface SideState {
+  anger: number;
+  bhaisCalled: number;
+  bhaiCd: number;
+  /** Player-chosen weapon; null means "best unlocked". */
+  selected: WeaponId | null;
+}
+
+export interface Projectile {
+  id: number;
+  weapon: WeaponId;
+  side: SideId;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  spin: number;
+  t: number;
+}
+
+export type EffectKind = 'text' | 'star' | 'dust' | 'boom' | 'mushroom' | 'vehicle';
 
 export interface Effect {
   kind: EffectKind;
@@ -61,6 +95,8 @@ export interface Effect {
   text?: string;
   color?: string;
   size?: number;
+  style?: ArrivalStyle;
+  facing?: 1 | -1;
 }
 
 export interface IntroVariation {
@@ -84,6 +120,12 @@ export interface MatchResult {
   winner: SideId;
 }
 
+export interface MatchStats {
+  /** Index into the weapon ladder of the biggest weapon thrown, -1 if none. */
+  topWeapon: number;
+  nukes: number;
+}
+
 export interface Match {
   seed: number;
   rng: Rng;
@@ -91,10 +133,15 @@ export interface Match {
   time: number;
   fightT: number;
   fighters: Fighter[];
+  projectiles: Projectile[];
+  sides: Record<SideId, SideState>;
   effects: Effect[];
+  /** White-out strength after a nuke, 0..1. */
+  flash: number;
   intro: IntroState;
   controlledId: number;
   shake: number;
   result: MatchResult | null;
+  stats: MatchStats;
   nextId: number;
 }

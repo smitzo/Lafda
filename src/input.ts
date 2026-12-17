@@ -1,8 +1,8 @@
 import type { PlayerInput } from './game/types';
 
 /** Logical buttons shared by keyboard and touch. Hold buttons are read each step; tap buttons fire once. */
-export type HoldKey = 'left' | 'right' | 'punch';
-export type TapKey = 'skip' | 'rematch' | 'start';
+export type HoldKey = 'left' | 'right' | 'punch' | 'throw';
+export type TapKey = 'skip' | 'rematch' | 'start' | 'cycle' | 'bhai';
 
 const KEY_MAP: Record<string, HoldKey | TapKey> = {
   ArrowLeft: 'left',
@@ -11,12 +11,16 @@ const KEY_MAP: Record<string, HoldKey | TapKey> = {
   KeyD: 'right',
   KeyJ: 'punch',
   Space: 'punch',
+  KeyK: 'throw',
+  KeyL: 'cycle',
+  KeyQ: 'cycle',
+  KeyB: 'bhai',
   Enter: 'skip',
   Escape: 'skip',
   KeyR: 'rematch',
 };
 
-const HOLD_KEYS = new Set<string>(['left', 'right', 'punch']);
+const HOLD_KEYS = new Set<string>(['left', 'right', 'punch', 'throw']);
 
 export class Input {
   private held = new Set<HoldKey>();
@@ -82,6 +86,9 @@ export class Input {
     return {
       move: move as -1 | 0 | 1,
       punch: this.held.has('punch'),
+      throw: this.held.has('throw'),
+      cycle: this.consume('cycle'),
+      bhai: this.consume('bhai'),
       skip: this.consume('skip'),
     };
   }

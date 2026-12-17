@@ -1,26 +1,32 @@
-import { FIGHTER, GROUND_Y } from './constants';
-import { spawnDust, spawnHitWord, spawnStars } from './effects';
-import { isAlive } from './fighters';
-import type { Fighter, Match } from './types';
+import { addAnger, ANGER } from './anger';
+import { FIGHTER, GROUND_Y, PALETTE } from './constants';
+import { spawnDust, spawnHitWord, spawnStars, spawnText } from './effects';
+import { enemySide, isActive } from './fighters';
+import type { Fighter, Match, SideId } from './types';
 
 export interface HitOptions {
   knockback?: number;
   /** Bigger hits shake the screen more. */
   shake?: number;
-  word?: boolean;
+  /** false hides the impact word; a string replaces the random one. */
+  word?: boolean | string;
 }
 
 /** Applies damage to one fighter. Returns true if the hit knocked them out. */
 export function applyHit(m: Match, target: Fighter, amount: number, dir: 1 | -1, opts: HitOptions = {}): boolean {
-  if (!isAlive(target)) return false;
+  if (!isActive(target)) return false;
   target.hp -= amount;
-  target.vx += dir * (opts.knockback ?? FIGHTER.knockback);
+  const knock = opts.knockback ?? FIGHTER.knockback;
+  target.vx += dir * knock;
   m.shake = Math.max(m.shake, opts.shake ?? 4);
+  addAnger(m, target.side, amount * ANGER.perDamageTaken);
+  addAnger(m, enemySide(target.side), amount * ANGER.perDamageDealt);
   const headY = GROUND_Y + target.depth - FIGHTER.bodyH * target.look.scale;
-  if (opts.word !== false) spawnHitWord(m, target.x, headY - 10);
+  if (typeof opts.word === 'string') spawnText(m, target.x, headY - 10, opts.word);
+  else if (opts.word !== false) spawnHitWord(m, target.x, headY - 10);
   spawnStars(m, target.x, headY + 20, 4);
   if (target.hp <= 0) {
-    knockOut(m, target, dir);
+    knockOut(m, target, dir, knock / FIGHTER.knockback);
     return true;
   }
   target.state = 'hurt';
@@ -29,13 +35,16 @@ export function applyHit(m: Match, target: Fighter, amount: number, dir: 1 | -1,
   return false;
 }
 
-export function knockOut(m: Match, f: Fighter, dir: 1 | -1): void {
+/** Sends a fighter flying. `power` scales the launch, so nukes throw people across the street. */
+export function knockOut(m: Match, f: Fighter, dir: 1 | -1, power = 1): void {
+  const p = Math.max(1, Math.min(power, 3));
   f.hp = 0;
   f.state = 'ko';
   f.stateT = 0;
-  f.koVy = -560;
+  f.koVy = -560 * Math.sqrt(p);
   f.koY = -1;
-  f.vx = dir * 320;
+  f.vx = dir * 320 * p;
+  f.throwPending = null;
   f.punchPending = false;
   m.shake = Math.max(m.shake, 9);
   spawnStars(m, f.x, GROUND_Y + f.depth - 80, 8);
@@ -63,7 +72,7 @@ export function resolvePunch(m: Match, f: Fighter): void {
   let target: Fighter | null = null;
   let best = Infinity;
   for (const o of m.fighters) {
-    if (o.side === f.side || !isAlive(o)) continue;
+    if (o.side === f.side || !isActive(o)) continue;
     const ahead = (o.x - f.x) * f.facing;
     if (ahead >= -6 && ahead <= FIGHTER.punchRange + FIGHTER.bodyW / 2 && ahead < best) {
       best = ahead;
@@ -71,4 +80,33 @@ export function resolvePunch(m: Match, f: Fighter): void {
     }
   }
   if (target) applyHit(m, target, FIGHTER.punchDamage, f.facing);
+}
+
+export interface Blast {
+  x: number;
+  y: number;
+  radius: number;
+  damage: number;
+  knockback: number;
+  shake: number;
+  word: string;
+  /** Side that set it off; only the other side takes damage. */
+  side: SideId;
+}
+
+/** Damages every enemy in range, with damage falling off to half at the edge. Returns how many were hit. */
+export function explode(m: Match, b: Blast): number {
+  let hits = 0;
+  m.shake = Math.max(m.shake, b.shake);
+  m.effects.push({ kind: 'boom', x: b.x, y: b.y, vx: 0, vy: 0, t: 0, ttl: 0.55, size: b.radius, color: PALETTE.orange });
+  spawnText(m, b.x, b.y - Math.min(b.radius, 140) - 20, b.word, PALETTE.yellow, b.radius > 200 ? 54 : 38);
+  for (const f of m.fighters) {
+    if (f.side === b.side || !isActive(f)) continue;
+    const d = Math.abs(f.x - b.x);
+    if (d > b.radius) continue;
+    const falloff = 1 - 0.5 * (d / b.radius);
+    applyHit(m, f, b.damage * falloff, f.x >= b.x ? 1 : -1, { knockback: b.knockback * falloff, shake: b.shake, word: false });
+    hits++;
+  }
+  return hits;
 }

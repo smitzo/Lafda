@@ -220,9 +220,54 @@ body {
   background: var(--yellow);
 }
 
+.tbtn .count {
+  display: block;
+  font-size: 16px;
+}
+
+#weapon-btn {
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 4px;
+  background: var(--teal);
+}
+
+#bhai-btn {
+  background: var(--red);
+  color: var(--paper);
+}
+
+.tbtn.used-up {
+  opacity: 0.45;
+}
+
+.tbtn.cooling {
+  filter: grayscale(0.7);
+}
+
 .tbtn.pressed {
   transform: translate(4px, 4px);
   box-shadow: 1px 1px 0 var(--ink);
+}
+
+/* Short landscape phones: smaller, see-through buttons so the street stays visible. */
+@media (max-height: 500px) {
+  .tbtn {
+    width: 60px;
+    height: 60px;
+    font-size: 20px;
+    opacity: 0.88;
+  }
+
+  .tbtn.big {
+    width: 76px;
+    height: 76px;
+    font-size: 18px;
+  }
+
+  #weapon-btn {
+    font-size: 13px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

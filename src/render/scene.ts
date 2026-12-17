@@ -5,6 +5,7 @@ import { drawEffects } from './effects';
 import { drawFighter } from './fighter';
 import { drawHud } from './hud';
 import { drawIntroOverlay, introZoom } from './intro';
+import { drawVehicle, drawWeapon } from './props';
 import type { View } from './view';
 
 const ROAD = '#9A8C98';
@@ -39,9 +40,21 @@ export function renderMatch(ctx: CanvasRenderingContext2D, m: Match, view: View,
   const ordered = [...m.fighters].sort((p, q) => p.depth - q.depth);
   for (const f of ordered) {
     drawFighter(ctx, f, { time: m.time, highlight: m.phase === 'fight' && f.id === m.controlledId });
+    // Riders sit "inside" their bike or auto, so the ride is drawn over them.
+    if (f.arrival) drawVehicle(ctx, f.arrival.style, f.x, GROUND_Y + f.depth, f.facing, f.arrival.t);
   }
+  for (const p of m.projectiles) drawWeapon(ctx, p.weapon, p.x, p.y, p.weapon === 'nuke' ? Math.atan2(p.vy, p.vx) : p.spin);
   drawEffects(ctx, m.effects);
   ctx.restore();
+
+  if (m.flash > 0) {
+    // A single white-out; softer when the player prefers reduced motion.
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, m.flash) * (opts.reducedMotion ? 0.35 : 0.9);
+    ctx.fillStyle = PALETTE.paper;
+    ctx.fillRect(-200, -200, 1400, 1000);
+    ctx.restore();
+  }
 
   if (m.phase === 'intro') drawIntroOverlay(ctx, m);
   if (m.phase === 'fight' || m.phase === 'over') drawHud(ctx, m);

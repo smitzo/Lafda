@@ -4,7 +4,7 @@ import { FIGHTER } from './constants';
 import { KO_END_DELAY } from './fight';
 import { sideFighters } from './fighters';
 import { createMatch, skipIntro, startIntro } from './match';
-import { run, runUntil } from './testing';
+import { press, run, runUntil } from './testing';
 import type { Match } from './types';
 
 function fightingMatch(seed = 1): Match {
@@ -27,7 +27,7 @@ describe('fight', () => {
     enemy.ai.thinkT = 99;
     enemy.ai.move = 0;
     enemy.ai.punch = false;
-    run(m, FIGHTER.punchHitAt + 0.05, { move: 0, punch: true, skip: false });
+    run(m, FIGHTER.punchHitAt + 0.05, press({ punch: true }));
     expect(enemy.hp).toBeLessThan(FIGHTER.maxHp);
   });
 
@@ -40,7 +40,7 @@ describe('fight', () => {
       f.ai.move = 0;
     }
     me.x = 200;
-    run(m, 0.3, { move: 0, punch: true, skip: false });
+    run(m, 0.3, press({ punch: true }));
     expect(sideFighters(m, 'B').every((f) => f.hp === FIGHTER.maxHp)).toBe(true);
   });
 
@@ -70,7 +70,7 @@ describe('fight', () => {
 
   it('keeps fighters inside the arena', () => {
     const m = fightingMatch(4);
-    run(m, 5, { move: -1, punch: false, skip: false });
+    run(m, 5, press({ move: -1 }));
     for (const f of m.fighters) expect(f.x).toBeGreaterThanOrEqual(40);
   });
 });

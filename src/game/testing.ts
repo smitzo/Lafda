@@ -2,7 +2,9 @@ import { STEP } from './constants';
 import { stepMatch } from './match';
 import type { Match, PlayerInput } from './types';
 
-export const IDLE: PlayerInput = { move: 0, punch: false, skip: false };
+export const IDLE: PlayerInput = { move: 0, punch: false, throw: false, cycle: false, bhai: false, skip: false };
+
+export const press = (keys: Partial<PlayerInput>): PlayerInput => ({ ...IDLE, ...keys });
 
 /** Runs the simulation for `seconds` of game time. Test helper only. */
 export function run(m: Match, seconds: number, input: PlayerInput = IDLE, autoplay = false): void {

@@ -91,10 +91,16 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
   ctx.lineTo(6, shoulderY);
   ctx.stroke();
 
-  // Front arm: straight out when punching.
+  // Front arm: straight out when punching, wound up then flung forward when throwing.
+  const throwing = f.state === 'throw';
   const extend = punching ? Math.min(f.stateT / FIGHTER.punchHitAt, 1) : 0;
-  const handX = punching ? 18 + extend * 30 : 10 + swing * 14;
-  const handY = punching ? shoulderY + 10 : shoulderY + 34;
+  const released = throwing && f.stateT >= FIGHTER.throwReleaseAt;
+  let handX = punching ? 18 + extend * 30 : 10 + swing * 14;
+  let handY = punching ? shoulderY + 10 : shoulderY + 34;
+  if (throwing) {
+    handX = released ? 30 : -14;
+    handY = released ? shoulderY - 4 : shoulderY - 28;
+  }
   limb(ctx, 6, shoulderY + 6, handX, handY, f.look.skin, 8);
   circle(ctx, handX, handY, punching ? 8 : 6, f.look.skin);
 
@@ -142,7 +148,7 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
     }
   }
   if (f.look.mustache) ctx.fillRect(4, headY + 4, 10, 3);
-  if (punching || hurt || ko) {
+  if (punching || throwing || hurt || ko) {
     ctx.beginPath();
     ctx.ellipse(9, headY + 9, 3.5, hurt || ko ? 4 : 2.5, 0, 0, Math.PI * 2);
     ctx.fill();

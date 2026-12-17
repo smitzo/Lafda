@@ -92,6 +92,9 @@ Object.defineProperty(window, '__lafda', {
     get result() {
       return match.result;
     },
+    get stats() {
+      return { ...match.stats, flash: match.flash, projectiles: match.projectiles.length, arriving: match.fighters.filter((f) => f.arrival).length, bhaisCalledA: match.sides.A.bhaisCalled };
+    },
     get introLines() {
       return [match.intro.variation.line1, match.intro.variation.line2];
     },
