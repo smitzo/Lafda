@@ -56,10 +56,24 @@ gang calls surprises too.
 | Papa | One belt crack down the street that stuns |
 | Mummy aur Papa (rare) | Both at once |
 
-Cheat codes summon an exact helper at the same cost: `dogesh`, `dog`,
-`saanp`, `snake`, `mummy`, `mom`, `papa`, `dad`, `momdad`, `mummypapa`.
+| Tanashah Uncle (rare, 80 gussa) | The bunker cutscene, then a nuke on the other gang |
+
+### Lafda XP and unlocks
+
+Every match earns Lafda XP (playing, winning, knockouts, helpers, nukes).
+Levels add helpers to your surprise pool and reveal their cheat code on the
+results screen: Dogesh Bhai and Mummy from the start, Saanp at level 2, Papa at
+3, Mummy aur Papa at 4, Tanashah Uncle at 5. Each day one helper is "Aaj ka
+mehmaan": it can turn up even before you unlock it. Progress is saved in the
+browser (localStorage).
+
+Cheat codes summon an exact helper at its normal cost, whether or not it is
+unlocked yet, if you know the code: `dogesh`, `saanp`, `mummy`/`mom`,
+`papa`/`dad`, `momdad`, `tanashah`/`kimjong`.
 
 ## URL options
+
+- `?unlockall`: every helper in your surprise pool (testing).
 
 Useful for recording clips and debugging:
 

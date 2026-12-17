@@ -7,11 +7,14 @@ import type { Match, Style } from './game/types';
 import { Input } from './input';
 import { renderMatch } from './render/scene';
 import { fitCanvas } from './render/view';
+import { homeBadge, preparePool, recordMatch } from './ui/profile';
 import { bindScreens, lastStyle, rememberStyle } from './ui/screens';
 
 const SEEN_INTRO_KEY = 'lafda.seenIntro';
 const params = new URLSearchParams(location.search);
 const autoplay = params.has('autoplay');
+/** Testing aid: every helper in the surprise pool. */
+const unlockAll = params.has('unlockall');
 const speed = Math.min(16, Math.max(0.25, Number(params.get('speed')) || 1));
 const fixedSeed = params.has('seed') ? Number(params.get('seed')) : null;
 
@@ -35,6 +38,7 @@ const seenIntro = (): boolean => {
 /** Every match: bots pick for themselves; a human is asked after the intro (autoplay keeps the last style). */
 function prepare(m: Match): void {
   m.askStyle = !autoplay;
+  preparePool(m, unlockAll);
   if (autoplay) setPlayerStyle(m, lastStyle());
 }
 
@@ -78,6 +82,9 @@ function togglePause(): void {
   input.releaseAll();
 }
 
+const xpBox = document.querySelector<HTMLElement>('#xp-box') as HTMLElement;
+const badge = document.querySelector<HTMLElement>('#home-badge') as HTMLElement;
+homeBadge(badge);
 let lastPhase = match.phase;
 let acc = 0;
 let last = performance.now();
@@ -110,6 +117,8 @@ function frame(now: number): void {
   }
 
   if (match.phase !== lastPhase) {
+    if (match.phase === 'over') recordMatch(match, xpBox);
+    if (match.phase === 'title' || lastPhase === 'over') homeBadge(badge);
     if (lastPhase === 'intro') {
       try {
         localStorage.setItem(SEEN_INTRO_KEY, '1');

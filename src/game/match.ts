@@ -42,7 +42,8 @@ export function createMatch(seed: number): Match {
     helpers: [],
     askStyle: false,
     playerHelper: 'surprise',
-    stats: { topWeapon: -1, nukes: 0, helpers: [], playerThrows: 0 },
+    helperPool: [],
+    stats: { topWeapon: -1, nukes: 0, helpers: [], playerThrows: 0, helpersA: 0 },
     nextId: 1,
   };
   const names: Record<SideId, readonly string[]> = { A: NAMES_A, B: NAMES_B };

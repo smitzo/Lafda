@@ -91,7 +91,7 @@ export interface PlayerInput {
   skip: boolean;
 }
 
-export type HelperId = 'dogesh' | 'saanp' | 'mummy' | 'papa' | 'parents';
+export type HelperId = 'dogesh' | 'saanp' | 'mummy' | 'papa' | 'parents' | 'tanashah';
 
 /** A surprise helper on screen. Behaviour comes from its HELPERS entry. */
 export interface Helper {
@@ -194,6 +194,8 @@ export interface MatchStats {
   helpers: HelperId[];
   /** Throws by the player's fighter. */
   playerThrows: number;
+  /** Helpers the player's side called. */
+  helpersA: number;
 }
 
 export interface Match {
@@ -219,6 +221,8 @@ export interface Match {
   askStyle: boolean;
   /** What the player brings: a fixed helper or a surprise roll. */
   playerHelper: HelperId | 'surprise';
+  /** Helpers the player's surprise can roll (unlocked plus today's guest). Empty means the whole roster. */
+  helperPool: HelperId[];
   stats: MatchStats;
   nextId: number;
 }

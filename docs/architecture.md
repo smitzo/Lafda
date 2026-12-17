@@ -26,6 +26,7 @@ nothing from the other layers, which is what makes it testable in Node.
 | `aim.ts` | Pure throw math shared by physics and the aim preview: landing spot from charge, damage scale, arc |
 | `moves.ts` | Close-combat move table (punch, kick, flying kick), fighting styles, rage-armed fists |
 | `helpers.ts` | Surprise helper roster (data), four reusable behaviours (run through, swing, crack, latch), cheat codes |
+| `progress.ts` | Pure Lafda XP rules: XP per match, level curve, unlocks, daily guest helper. Persistence lives in `ui/profile.ts` |
 | `damage.ts` | Damage stage (0–4) as a pure function of health; per-fighter mark offsets |
 | `combat.ts` | Hits, knockouts and explosions (damage falloff, side filtering) |
 | `weapons.ts` | The escalation ladder as data: unlock anger, damage, radius, cost |

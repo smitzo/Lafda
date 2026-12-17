@@ -14,7 +14,9 @@ export type HelperBehaviour =
   /** Walks in next to the caller and cracks a long attack forward that stuns. */
   | { kind: 'crack'; speed: number; reach: number; damage: number; stun: number; word: string }
   /** Is thrown onto the nearest enemy and keeps biting for a while. */
-  | { kind: 'latch'; flight: number; bites: number; every: number; damage: number; word: string };
+  | { kind: 'latch'; flight: number; bites: number; every: number; damage: number; word: string }
+  /** Never walks on: runs the bunker cutscene and drops the nuke on the enemy gang. */
+  | { kind: 'nuke' };
 
 export interface HelperDef {
   id: HelperId;
@@ -27,6 +29,12 @@ export interface HelperDef {
   behaviour: HelperBehaviour;
   /** Other helpers that come along (e.g. Mummy and Papa together). */
   with?: HelperId[];
+  /** Anger it costs; defaults to SURPRISE.cost. */
+  cost?: number;
+  /** Player level that adds it to the surprise pool and reveals its cheat code. */
+  unlockLevel: number;
+  /** Short description for unlock screens. */
+  blurb: string;
 }
 
 /**
@@ -36,6 +44,8 @@ export interface HelperDef {
 export const HELPERS: Record<HelperId, HelperDef> = {
   dogesh: {
     id: 'dogesh',
+    unlockLevel: 1,
+    blurb: 'Swag wala kutta: daudte hue sab ko kaatega',
     name: 'Dogesh Bhai',
     line: 'DOGESH BHAI AA GAYA!',
     weight: 30,
@@ -43,6 +53,8 @@ export const HELPERS: Record<HelperId, HelperDef> = {
   },
   saanp: {
     id: 'saanp',
+    unlockLevel: 2,
+    blurb: 'Dushman pe gira do, teen baar dasega',
     name: 'Saanp',
     line: 'SAANP CHHOD DIYA!',
     weight: 25,
@@ -50,6 +62,8 @@ export const HELPERS: Record<HelperId, HelperDef> = {
   },
   mummy: {
     id: 'mummy',
+    unlockLevel: 1,
+    blurb: 'Belan se aas-paas sab ki dhulai',
     name: 'Mummy',
     line: 'MUMMY KO BULAYA!',
     weight: 20,
@@ -57,6 +71,8 @@ export const HELPERS: Record<HelperId, HelperDef> = {
   },
   papa: {
     id: 'papa',
+    unlockLevel: 3,
+    blurb: 'Belt ki ek SNAP, line mein sab stun',
     name: 'Papa',
     line: 'PAPA KO BULAYA!',
     weight: 15,
@@ -64,6 +80,8 @@ export const HELPERS: Record<HelperId, HelperDef> = {
   },
   parents: {
     id: 'parents',
+    unlockLevel: 4,
+    blurb: 'Mummy aur Papa ek saath (rare)',
     name: 'Mummy aur Papa',
     line: 'MUMMY-PAPA DONO AA GAYE!',
     weight: 10,
@@ -71,7 +89,21 @@ export const HELPERS: Record<HelperId, HelperDef> = {
     behaviour: { kind: 'swing', speed: 380, radius: 95, damage: 18, knockback: 380, word: 'BELAN!' },
     with: ['papa'],
   },
+  tanashah: {
+    id: 'tanashah',
+    unlockLevel: 5,
+    blurb: 'Bunker se ek button: seedha NUKE',
+    name: 'Tanashah Uncle',
+    line: 'TANASHAH UNCLE KO PHONE LAGAYA!',
+    weight: 4,
+    rare: true,
+    cost: 80,
+    behaviour: { kind: 'nuke' },
+  },
 };
+
+/** Anger a helper costs. */
+export const helperCost = (id: HelperId): number => HELPERS[id].cost ?? SURPRISE.cost;
 
 export const SURPRISE = {
   /** Anger needed and spent per call. */
@@ -85,14 +117,20 @@ export const SURPRISE = {
 /** What a side brings: a fixed helper, or a random surprise each time. */
 export type HelperPick = HelperId | 'surprise';
 
-export function canCallHelper(m: Match, side: SideId): boolean {
+/** Can `side` call a helper now (a specific one, or any surprise)? */
+export function canCallHelper(m: Match, side: SideId, id?: HelperId): boolean {
   const s = m.sides[side];
-  return m.phase === 'fight' && !m.cutscene && s.helperCd <= 0 && s.anger >= SURPRISE.cost;
+  const cost = id ? helperCost(id) : SURPRISE.cost;
+  return m.phase === 'fight' && !m.cutscene && s.helperCd <= 0 && s.anger >= cost;
 }
 
 /** Weighted random roll over the roster. */
-export function rollHelper(m: Match): HelperId {
-  const defs = Object.values(HELPERS);
+export function rollHelper(m: Match, side: SideId = 'A'): HelperId {
+  // The player rolls from what they have unlocked; the other gang from the whole roster, which teases locked helpers.
+  const pool = side === 'A' && m.helperPool.length > 0 ? m.helperPool : (Object.keys(HELPERS) as HelperId[]);
+  const affordable = pool.filter((id) => helperCost(id) <= m.sides[side].anger);
+  const defs = (affordable.length > 0 ? affordable : pool.filter((id) => helperCost(id) === SURPRISE.cost)).map((id) => HELPERS[id]);
+  if (defs.length === 0) return 'dogesh';
   let r = m.rng.next() * defs.reduce((sum, d) => sum + d.weight, 0);
   for (const d of defs) {
     r -= d.weight;
@@ -119,19 +157,31 @@ function spawn(m: Match, id: HelperId, side: SideId, offset: number): void {
 
 /** Calls a helper for `side`: pays the anger, shouts its line, and sends it (and any companions) in. */
 export function callHelper(m: Match, side: SideId, pick: HelperPick = 'surprise'): HelperId | null {
-  if (!canCallHelper(m, side)) return null;
-  const id = pick === 'surprise' ? rollHelper(m) : pick;
+  if (!canCallHelper(m, side, pick === 'surprise' ? undefined : pick)) return null;
+  const id = pick === 'surprise' ? rollHelper(m, side) : pick;
   const def = HELPERS[id];
   const s = m.sides[side];
-  addAnger(m, side, -SURPRISE.cost);
+  addAnger(m, side, -helperCost(id));
   s.helperCd = SURPRISE.cooldown;
   m.stats.helpers.push(id);
-  spawn(m, id === 'parents' ? 'mummy' : id, side, 0);
-  for (const extra of def.with ?? []) spawn(m, extra, side, 70);
+  if (side === 'A') m.stats.helpersA++;
+  if (def.behaviour.kind === 'nuke') startNuke(m, side);
+  else {
+    spawn(m, id === 'parents' ? 'mummy' : id, side, 0);
+    for (const extra of def.with ?? []) spawn(m, extra, side, 70);
+  }
   // Our side shouts in teal, theirs in red, so you know whose helper it is.
   spawnText(m, WORLD_W / 2, 200, def.line, def.rare ? PALETTE.yellow : side === 'A' ? PALETTE.teal : PALETTE.red, def.rare ? 40 : 34);
   if (def.rare) spawnText(m, WORLD_W / 2, 245, 'RARE!', PALETTE.red, 28);
   return id;
+}
+
+/** Tanashah Uncle: the bunker cutscene, then the bomb lands in the middle of the enemy gang. */
+function startNuke(m: Match, side: SideId): void {
+  const foes = enemiesOf(m, side);
+  const x = foes.length ? foes.reduce((sum, f) => sum + f.x, 0) / foes.length : WORLD_W / 2;
+  m.cutscene = { kind: 'nuke', t: 0, side, targetX: Math.min(900, Math.max(60, x)) };
+  m.stats.nukes++;
 }
 
 function enemiesOf(m: Match, side: SideId): Fighter[] {
@@ -221,6 +271,8 @@ function stepHelper(m: Match, h: Helper, dt: number): boolean {
       } else return leave(h, b.speed, dt);
       return false;
     }
+    case 'nuke':
+      return true;
     case 'latch': {
       const target = m.fighters.find((f) => f.id === h.targetId);
       if (h.phase === 'enter') {
@@ -275,6 +327,11 @@ export const CHEATS: Record<string, HelperId> = {
   papa: 'papa',
   dad: 'papa',
   pappa: 'papa',
+  tanashah: 'tanashah',
+  tanashahuncle: 'tanashah',
+  uncle: 'tanashah',
+  nuke: 'tanashah',
+  kimjong: 'tanashah',
   momdad: 'parents',
   mompapa: 'parents',
   mummypapa: 'parents',
@@ -294,7 +351,7 @@ export function tryCheat(m: Match, typed: string): HelperId | null {
   if (!id) reason = 'GALAT CODE!';
   else if (m.phase !== 'fight') reason = null;
   else if (s.helperCd > 0) reason = `RUKO ${Math.ceil(s.helperCd)}s!`;
-  else if (s.anger < SURPRISE.cost) reason = 'GUSSA KAM HAI!';
+  else if (s.anger < helperCost(id)) reason = `GUSSA KAM HAI! (${helperCost(id)} chahiye)`;
   if (reason) {
     spawnText(m, WORLD_W / 2, 200, reason, PALETTE.paper, 30);
     return null;

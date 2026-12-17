@@ -130,6 +130,8 @@ const DRAW: Record<HelperId, Draw> = {
   mummy: (ctx, h) => drawMummy(ctx, h.phase === 'act' ? 0 : h.t * 12, h.phase === 'act' ? h.timer * 3 : 0),
   papa: (ctx, h) => drawPapa(ctx, h.phase === 'act' ? 0 : h.t * 12, h.phase === 'act' ? 1.5 + h.timer * 2 : 0),
   parents: (ctx, h) => drawMummy(ctx, h.t * 12, 0),
+  // Never walks on: he appears in the bunker cutscene instead.
+  tanashah: () => undefined,
 };
 
 export function drawHelpers(ctx: Ctx, helpers: readonly Helper[]): void {
