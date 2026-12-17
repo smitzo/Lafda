@@ -3,12 +3,15 @@ import type { Rng } from './rng';
 
 export type SideId = 'A' | 'B';
 export type Phase = 'title' | 'intro' | 'fight' | 'event' | 'over';
-export type EventKind = 'mummy' | 'police';
+export type EventKind = 'mummy' | 'papa' | 'police';
+export type Build = 'hero' | 'bhai';
 export type FighterState = 'idle' | 'walk' | 'punch' | 'throw' | 'hurt' | 'flee' | 'ko';
 export type WeaponId = 'chappal' | 'stone' | 'brick' | 'bomb' | 'nuke';
 export type ArrivalStyle = 'run' | 'bike' | 'auto';
 
 export interface Look {
+  /** Heroes start the fight; bhais are called in and look like local dadas. */
+  build: Build;
   skin: string;
   shirt: string;
   pants: string;

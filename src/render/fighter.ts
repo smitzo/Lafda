@@ -29,6 +29,12 @@ function circle(ctx: Ctx, x: number, y: number, r: number, fill: string): void {
   ctx.stroke();
 }
 
+/** Short sleeve over the first part of an arm, in the shirt colour. */
+function sleeve(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, color: string): void {
+  const k = 13 / Math.max(1, Math.hypot(x2 - x1, y2 - y1));
+  limb(ctx, x1, y1, x1 + (x2 - x1) * k, y1 + (y2 - y1) * k, color, 11);
+}
+
 export interface FighterDrawOptions {
   highlight?: boolean;
   time: number;
@@ -73,24 +79,51 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
   limb(ctx, -4, hipY, -4 + Math.sin(swing) * 30, 0, f.look.pants, 9);
   limb(ctx, 6, hipY, 6 - Math.sin(swing) * 30, 0, f.look.pants, 9);
 
+  const bhai = f.look.build === 'bhai';
+  const half = bhai ? 20 : 16;
+  const armW = bhai ? 10 : 8;
+
   // Back arm.
   const punching = f.state === 'punch';
-  limb(ctx, -6, shoulderY + 6, -14 - swing * 14, shoulderY + 34, f.look.skin, 8);
+  const backHandX = -14 - swing * 14;
+  limb(ctx, -6, shoulderY + 6, backHandX, shoulderY + 34, f.look.skin, armW);
+  if (!bhai) sleeve(ctx, -6, shoulderY + 6, backHandX, shoulderY + 34, f.look.shirt);
 
   // Torso.
   ctx.fillStyle = f.look.shirt;
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(-16, shoulderY, 32, hipY - shoulderY + 4, 8);
+  ctx.roundRect(-half, shoulderY, half * 2, hipY - shoulderY + 4, 8);
   ctx.fill();
   ctx.stroke();
-  // Collar.
-  ctx.beginPath();
-  ctx.moveTo(-6, shoulderY);
-  ctx.lineTo(0, shoulderY + 9);
-  ctx.lineTo(6, shoulderY);
-  ctx.stroke();
+  if (bhai) {
+    // Sleeveless vest over a white baniyan, plus a gold chain.
+    ctx.beginPath();
+    ctx.moveTo(-9, shoulderY);
+    ctx.lineTo(0, shoulderY + 22);
+    ctx.lineTo(9, shoulderY);
+    ctx.closePath();
+    ctx.fillStyle = PALETTE.paper;
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-8, shoulderY + 2);
+    ctx.quadraticCurveTo(0, shoulderY + 24, 8, shoulderY + 2);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.strokeStyle = PALETTE.yellow;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  } else {
+    // Collar.
+    ctx.beginPath();
+    ctx.moveTo(-6, shoulderY);
+    ctx.lineTo(0, shoulderY + 9);
+    ctx.lineTo(6, shoulderY);
+    ctx.stroke();
+  }
 
   // Front arm: straight out when punching, wound up then flung forward when throwing.
   const throwing = f.state === 'throw';
@@ -106,7 +139,8 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
     handX = 8;
     handY = shoulderY - 30;
   }
-  limb(ctx, 6, shoulderY + 6, handX, handY, f.look.skin, 8);
+  limb(ctx, 6, shoulderY + 6, handX, handY, f.look.skin, armW);
+  if (!bhai) sleeve(ctx, 6, shoulderY + 6, handX, handY, f.look.shirt);
   circle(ctx, handX, handY, punching ? 8 : 6, f.look.skin);
 
   // Head.
@@ -128,6 +162,24 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
     ctx.fillRect(-15, headY - 19, 30, 9);
   }
 
+  if (bhai) {
+    // Red headband with tails flying behind.
+    ctx.fillStyle = PALETTE.red;
+    ctx.fillRect(-15, headY - 11, 30, 6);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-15, headY - 11, 30, 6);
+    ctx.beginPath();
+    ctx.moveTo(-15, headY - 8);
+    ctx.lineTo(-27, headY - 14 + Math.sin(opts.time * 12) * 3);
+    ctx.lineTo(-25, headY - 4 + Math.sin(opts.time * 12 + 1) * 3);
+    ctx.closePath();
+    ctx.fillStyle = PALETTE.red;
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+  }
+
   // Face.
   if (ko) {
     ctx.strokeStyle = INK;
@@ -140,6 +192,11 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
       ctx.lineTo(ex - 3, headY + 2);
       ctx.stroke();
     }
+  } else if (bhai) {
+    // Black shades.
+    ctx.beginPath();
+    ctx.roundRect(1, headY - 5, 14, 7, 3);
+    ctx.fill();
   } else {
     ctx.fillRect(8, headY - 3, 4, 4);
     ctx.lineWidth = 3;

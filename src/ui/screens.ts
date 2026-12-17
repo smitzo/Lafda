@@ -19,7 +19,8 @@ export interface Screens {
 const RESULT_TEXT = {
   win: { heading: 'TERI GANG JEETI!', sub: 'Unki gang ghar bhaag gayi.' },
   loss: { heading: 'PIT GAYE!', sub: 'Agli baar bhaiyon ko jaldi bulana.' },
-  mummy: { heading: 'MUMMY AA GAYI!', sub: 'Lafda khatam. Sab ghar chalo.' },
+  mummy: { heading: 'MUMMY AA GAYI!', sub: 'Belan dekh ke lafda khatam.' },
+  papa: { heading: 'PAPA AA GAYE!', sub: 'Belt dekh ke sab seedhe ghar.' },
   police: { heading: 'POLICE AA GAYI!', sub: 'Sab bhaag gaye. Kal phir milte hain.' },
 } as const;
 

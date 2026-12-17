@@ -15,16 +15,30 @@ export const EVENTS = {
 } as const;
 
 export const EVENT_LINES: Record<EventKind, { shout: string; line: string }> = {
-  mummy: { shout: 'MUMMY AA GAYI!!', line: 'Ghar chalo abhi ke abhi!' },
+  mummy: { shout: 'MUMMY AA GAYI!!', line: 'Belan dekha hai?! Ghar chalo!' },
+  papa: { shout: 'PAPA AA GAYE!!', line: 'Belt nikalun kya?!' },
   police: { shout: 'POLICE!! BHAAGO!', line: 'Kya ho raha hai yahan?!' },
 };
+
+/** Relative odds of each random ending. */
+export const EVENT_WEIGHTS: Record<EventKind, number> = { mummy: 45, papa: 30, police: 25 };
+
+function pickEvent(m: Match): EventKind {
+  const kinds = Object.keys(EVENT_WEIGHTS) as EventKind[];
+  let roll = m.rng.range(0, kinds.reduce((sum, k) => sum + EVENT_WEIGHTS[k], 0));
+  for (const k of kinds) {
+    roll -= EVENT_WEIGHTS[k];
+    if (roll < 0) return k;
+  }
+  return 'mummy';
+}
 
 /** Decides whether a random ending starts this step. Returns the kind, or null. */
 export function rollEvent(m: Match, dt: number): EventKind | null {
   if (m.fightT >= EVENTS.policeAt) return 'police';
   if (m.fightT < EVENTS.minFightT) return null;
   if (!m.rng.chance(EVENTS.chancePerSecond * dt)) return null;
-  return m.rng.chance(0.6) ? 'mummy' : 'police';
+  return pickEvent(m);
 }
 
 export function startEvent(m: Match, kind: EventKind): void {
@@ -39,8 +53,8 @@ export function startEvent(m: Match, kind: EventKind): void {
     f.arrival = null;
     f.state = 'flee';
     f.stateT = 0;
-    // Mummy: each gang runs home to its own side. Police: everyone scatters any way they can.
-    if (kind === 'mummy') f.facing = f.side === 'A' ? -1 : 1;
+    // Parents: each gang runs home to its own side. Police: everyone scatters any way they can.
+    if (kind !== 'police') f.facing = f.side === 'A' ? -1 : 1;
     else f.facing = m.rng.chance(0.5) ? 1 : -1;
   }
 }
@@ -62,5 +76,9 @@ export function updateEvent(m: Match, dt: number): boolean {
     }
   }
   if (e.t > 0.8 && e.t - dt <= 0.8) spawnText(m, e.x, GROUND_Y - 170, EVENT_LINES[e.kind].line, PALETTE.paper, 30);
+  // Papa only snaps the belt; nobody is actually hit.
+  if (e.kind === 'papa') {
+    for (const at of [1.5, 2.4]) if (e.t > at && e.t - dt <= at) spawnText(m, e.x + e.dir * 50, GROUND_Y - 140, 'SNAP!', PALETTE.yellow, 40);
+  }
   return e.t >= EVENTS.duration;
 }

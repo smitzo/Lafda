@@ -1,15 +1,22 @@
 import { FIGHTER } from './constants';
 import { makeLook } from './look';
 import type { Rng } from './rng';
-import type { Fighter, Match, SideId } from './types';
+import type { Build, Fighter, Match, SideId } from './types';
 
-export function createFighter(id: number, side: SideId, name: string, rng: Rng, x = 0, maxHp: number = FIGHTER.maxHp): Fighter {
+export interface FighterOptions {
+  x?: number;
+  maxHp?: number;
+  build?: Build;
+}
+
+export function createFighter(id: number, side: SideId, name: string, rng: Rng, opts: FighterOptions = {}): Fighter {
+  const maxHp = opts.maxHp ?? FIGHTER.maxHp;
   return {
     id,
     side,
     name,
-    look: makeLook(rng, side),
-    x,
+    look: makeLook(rng, side, opts.build),
+    x: opts.x ?? 0,
     depth: 0,
     vx: 0,
     facing: side === 'A' ? 1 : -1,

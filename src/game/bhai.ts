@@ -1,6 +1,7 @@
-import { GROUND_Y, PALETTE } from './constants';
+import { ARENA_MAX, ARENA_MIN, GROUND_Y, PALETTE } from './constants';
 import { spawnDust, spawnText } from './effects';
 import { createFighter, sideFighters } from './fighters';
+import { SPACING } from './spacing';
 import type { ArrivalStyle, Fighter, Match, SideId } from './types';
 
 export const BHAI = {
@@ -23,6 +24,18 @@ export function canCallBhai(m: Match, side: SideId): boolean {
   return s.bhaisCalled < BHAI.max && s.bhaiCd <= 0 && sideFighters(m, side, true).length > 0;
 }
 
+/** Bhais stop just behind the rearmost standing teammate, so they never land on someone. */
+export function landingSpot(m: Match, side: SideId): number {
+  const mates = sideFighters(m, side).filter((f) => f.state !== 'ko');
+  const gap = SPACING.ally + 4;
+  if (side === 'A') {
+    const rear = Math.min(...mates.map((f) => (f.arrival ? f.arrival.toX : f.x)), 400);
+    return Math.max(ARENA_MIN + 10, rear - gap - m.rng.range(0, 12));
+  }
+  const rear = Math.max(...mates.map((f) => (f.arrival ? f.arrival.toX : f.x)), 560);
+  return Math.min(ARENA_MAX - 10, rear + gap + m.rng.range(0, 12));
+}
+
 /** Calls a bhai in from that side's edge of the street. Returns the new fighter, or null if not allowed. */
 export function callBhai(m: Match, side: SideId): Fighter | null {
   if (!canCallBhai(m, side)) return null;
@@ -31,8 +44,8 @@ export function callBhai(m: Match, side: SideId): Fighter | null {
   s.bhaiCd = BHAI.cooldown;
   const style = m.rng.pick(STYLES);
   const fromX = side === 'A' ? -90 : 1050;
-  const toX = side === 'A' ? m.rng.range(150, 230) : m.rng.range(730, 810);
-  const f = createFighter(m.nextId++, side, m.rng.pick(BHAI_NAMES), m.rng, fromX, BHAI.hp);
+  const toX = landingSpot(m, side);
+  const f = createFighter(m.nextId++, side, m.rng.pick(BHAI_NAMES), m.rng, { x: fromX, maxHp: BHAI.hp, build: 'bhai' });
   f.isBhai = true;
   // Spread bhais across depth lanes so a crowd still reads as separate people.
   f.depth = [-20, 22, 2][(s.bhaisCalled - 1) % 3];
@@ -58,7 +71,9 @@ export function updateArrival(m: Match, f: Fighter, dt: number): void {
     spawnText(m, f.x, GROUND_Y - 150, m.rng.pick(ARRIVAL_LINES), PALETTE.paper, 34);
     spawnDust(m, f.x, GROUND_Y + f.depth, 6);
     if (a.style !== 'run') {
-      m.effects.push({ kind: 'vehicle', x: f.x, y: GROUND_Y + f.depth, vx: f.facing * 520, vy: 0, t: 0, ttl: 1.6, style: a.style, facing: f.facing });
+      // The ride turns around and leaves the way it came.
+      const back = f.facing === 1 ? -1 : 1;
+      m.effects.push({ kind: 'vehicle', x: f.x, y: GROUND_Y + f.depth, vx: back * 560, vy: 0, t: 0, ttl: 1.2, style: a.style, facing: back });
     }
   }
 }

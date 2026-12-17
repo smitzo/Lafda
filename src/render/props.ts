@@ -105,6 +105,51 @@ export function drawWeapon(ctx: Ctx, id: WeaponId, x: number, y: number, angle =
   ctx.restore();
 }
 
+/** Belan (rolling pin), centred, lying along the x axis. */
+export function drawBelan(ctx: Ctx, x: number, y: number, angle = 0, scale = 1): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+  for (const hx of [-26, 26]) {
+    ctx.beginPath();
+    ctx.roundRect(hx - 7, -4, 14, 8, 4);
+    outline(ctx, '#8B5A2B', 2.5);
+  }
+  ctx.beginPath();
+  ctx.roundRect(-19, -8, 38, 16, 7);
+  outline(ctx, '#E0B070');
+  ctx.restore();
+}
+
+/** Leather belt held at (x, y), waving out in +x with a buckle at the tip. */
+export function drawBelt(ctx: Ctx, x: number, y: number, t: number, length = 76): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineCap = 'round';
+  const path = (): void => {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let i = 1; i <= 12; i++) {
+      const px = (i / 12) * length;
+      ctx.lineTo(px, Math.sin(t * 14 - i * 0.7) * (i / 12) * 14 - i * 1.5);
+    }
+  };
+  path();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 10;
+  ctx.stroke();
+  path();
+  ctx.strokeStyle = '#7A4A22';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  const ty = Math.sin(t * 14 - 12 * 0.7) * 14 - 18;
+  ctx.beginPath();
+  ctx.rect(length - 6, ty - 7, 13, 14);
+  outline(ctx, PALETTE.yellow, 2.5);
+  ctx.restore();
+}
+
 function wheel(ctx: Ctx, x: number, y: number, r: number, t: number): void {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);

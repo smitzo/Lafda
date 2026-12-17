@@ -38,7 +38,7 @@ describe('random-event endings', () => {
       const k = rollEvent(x, 60);
       if (k) kinds.add(k);
     }
-    expect(kinds).toEqual(new Set(['mummy', 'police']));
+    expect(kinds).toEqual(new Set(['mummy', 'papa', 'police']));
   });
 
   it('Mummy sends each gang running home and ends the match', () => {
@@ -61,6 +61,26 @@ describe('random-event endings', () => {
     }
     expect(endings.has('ko')).toBe(true);
     expect([...endings].some((e) => e === 'mummy' || e === 'police')).toBe(true);
+  });
+});
+
+describe('Papa ending', () => {
+  it('Papa sends both gangs home and ends the match without hitting anyone', () => {
+    const m = fightingMatch(9);
+    const hpBefore = m.fighters.map((f) => f.hp);
+    startEvent(m, 'papa');
+    for (const f of m.fighters) expect(f.facing).toBe(f.side === 'A' ? -1 : 1);
+    run(m, EVENTS.duration + 0.1);
+    expect(m.result).toEqual({ type: 'papa' });
+    expect(m.fighters.map((f) => f.hp)).toEqual(hpBefore);
+    expect(buildNews(m).sub).toMatch(/Papa/);
+  });
+
+  it('Mummy now comes with a belan', () => {
+    const m = fightingMatch(10);
+    startEvent(m, 'mummy');
+    run(m, EVENTS.duration + 0.1);
+    expect(buildNews(m).sub).toMatch(/belan/);
   });
 });
 

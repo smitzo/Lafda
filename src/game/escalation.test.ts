@@ -105,6 +105,16 @@ describe('call bhai', () => {
     expect(callBhai(m, 'A')).toBeNull();
   });
 
+  it('bhais look different from the starting fighters but keep the team', () => {
+    const m = fightingMatch();
+    freezeBots(m);
+    const bhai = callBhai(m, 'A');
+    expect(bhai?.look.build).toBe('bhai');
+    expect(bhai?.side).toBe('A');
+    for (const f of m.fighters.filter((x) => !x.isBhai)) expect(f.look.build).toBe('hero');
+    expect(bhai?.look.scale).toBeGreaterThan(Math.max(...m.fighters.filter((x) => !x.isBhai).map((x) => x.look.scale)));
+  });
+
   it('respects the cooldown between calls', () => {
     const m = fightingMatch();
     freezeBots(m);

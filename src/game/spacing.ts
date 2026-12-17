@@ -23,9 +23,13 @@ export function separate(m: Match): void {
       const min = a.side === b.side ? SPACING.ally : SPACING.enemy;
       const gap = b.x - a.x;
       if (gap >= min) break;
-      const push = ((min - gap) / 2) * SPACING.stiffness;
-      a.x = Math.max(ARENA_MIN, a.x - push);
-      b.x = Math.min(ARENA_MAX, b.x + push);
+      const total = (min - gap) * SPACING.stiffness;
+      // Split the push; whatever one side cannot take because of a wall goes to the other.
+      const aMove = Math.min(total / 2, a.x - ARENA_MIN);
+      const bMove = Math.min(total - aMove, ARENA_MAX - b.x);
+      a.x -= aMove + Math.max(0, total - aMove - bMove);
+      a.x = Math.max(ARENA_MIN, a.x);
+      b.x += bMove;
     }
   }
 }

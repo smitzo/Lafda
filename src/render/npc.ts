@@ -1,6 +1,6 @@
 import { GROUND_Y, PALETTE, WORLD_H, WORLD_W } from '../game/constants';
 import type { MatchEvent } from '../game/types';
-import { drawWeapon } from './props';
+import { drawBelan, drawBelt } from './props';
 
 type Ctx = CanvasRenderingContext2D;
 const INK = PALETTE.ink;
@@ -53,7 +53,7 @@ function drawMummy(ctx: Ctx, walk: number, t: number): void {
   const hx = 18 + Math.cos(-1.9 + swing) * 34;
   const hy = -78 + Math.sin(-1.9 + swing) * 34;
   limb(ctx, 8, -76, hx, hy, skin, 8);
-  drawWeapon(ctx, 'chappal', hx + 4, hy - 8, -0.8 + swing, 1.2);
+  drawBelan(ctx, hx + 2, hy - 6, -0.9 + swing, 1.1);
   // Head, bun, bindi, angry brows.
   ctx.beginPath();
   ctx.arc(0, -98, 15, 0, Math.PI * 2);
@@ -79,6 +79,61 @@ function drawMummy(ctx: Ctx, walk: number, t: number): void {
   ctx.beginPath();
   ctx.ellipse(9, -88, 4, 3, 0, 0, Math.PI * 2);
   ctx.fill();
+}
+
+/** Papa: pot belly, glasses, moustache, belt in hand (snapped, never swung at anyone). */
+function drawPapa(ctx: Ctx, walk: number, t: number): void {
+  const skin = '#C68642';
+  const s = Math.sin(walk) * 0.5;
+  limb(ctx, -4, -42, -4 + Math.sin(s) * 26, 0, '#6B4F3A', 10);
+  limb(ctx, 6, -42, 6 - Math.sin(s) * 26, 0, '#6B4F3A', 10);
+  // Shirt over a round belly.
+  ctx.beginPath();
+  ctx.moveTo(-16, -84);
+  ctx.lineTo(16, -84);
+  ctx.quadraticCurveTo(34, -60, 16, -40);
+  ctx.lineTo(-16, -40);
+  ctx.closePath();
+  stroke(ctx, PALETTE.paper);
+  ctx.beginPath();
+  ctx.moveTo(4, -82);
+  ctx.lineTo(8, -44);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  for (const by of [-74, -64, -54]) {
+    ctx.beginPath();
+    ctx.arc(7 + (by + 74) * 0.06, by, 1.8, 0, Math.PI * 2);
+    ctx.fillStyle = INK;
+    ctx.fill();
+  }
+  // Back arm on hip, front arm raised holding the belt.
+  limb(ctx, -10, -78, -22, -58, skin, 8);
+  limb(ctx, 8, -78, 26, -100, skin, 8);
+  drawBelt(ctx, 26, -100, t);
+  // Head: bald top, grey sides, glasses, big moustache.
+  ctx.beginPath();
+  ctx.arc(0, -100, 15, 0, Math.PI * 2);
+  stroke(ctx, skin);
+  ctx.fillStyle = '#9A9A9A';
+  ctx.beginPath();
+  ctx.ellipse(-12, -100, 5, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(4, -105, 11, 8);
+  ctx.fillStyle = INK;
+  ctx.fillRect(8, -102, 3, 3);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(3, -109);
+  ctx.lineTo(15, -106);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-1, -92);
+  ctx.quadraticCurveTo(9, -85, 18, -93);
+  ctx.quadraticCurveTo(9, -89, -1, -92);
+  ctx.lineWidth = 5;
+  ctx.stroke();
 }
 
 /** Police havaldar in khaki with a lathi. */
@@ -139,6 +194,7 @@ export function drawEventNpc(ctx: Ctx, e: MatchEvent): void {
   ctx.translate(e.x, GROUND_Y);
   ctx.scale(e.dir * 1.1, 1.1);
   if (e.kind === 'mummy') drawMummy(ctx, walk, e.t);
+  else if (e.kind === 'papa') drawPapa(ctx, walk, e.t);
   else drawPolice(ctx, walk, e.t);
   ctx.restore();
 }

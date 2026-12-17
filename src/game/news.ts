@@ -38,7 +38,9 @@ export function buildNews(m: Match): NewsStory {
         ? `Teri gang retreats and vows to "call the bhais earlier next time". ${plural(injured, 'person', 'people')} injured.`
         : `Teri gang declared winners. Unki gang insists they were "leaving anyway". ${plural(injured, 'person', 'people')} injured.`;
   } else if (r.type === 'mummy') {
-    sub = `Then Mummy arrived with a chappal and the lafda ended instantly. ${plural(injured, 'person', 'people')} injured, everyone grounded.`;
+    sub = `Then Mummy arrived with a belan and the lafda ended instantly. ${plural(injured, 'person', 'people')} injured, everyone grounded.`;
+  } else if (r.type === 'papa') {
+    sub = `Then Papa arrived and took off his belt. Both gangs suddenly remembered pending homework. ${plural(injured, 'person', 'people')} injured.`;
   } else {
     sub = `A police siren ended it; both gangs vanished in 4 seconds. ${plural(rng.int(3, 12), 'chappal', 'chappals')} recovered from the scene.`;
   }
