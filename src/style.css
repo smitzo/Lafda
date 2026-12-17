@@ -282,6 +282,12 @@ a.btn {
   color: var(--paper);
 }
 
+.tbtn.dodge {
+  font-size: 17px;
+  background: var(--purple);
+  color: var(--paper);
+}
+
 .tbtn.used-up {
   opacity: 0.45;
 }

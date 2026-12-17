@@ -15,7 +15,7 @@
         <h1 id="title-heading" class="logo">LAFDA!</h1>
         <p class="tagline">Kandha takraya. Ab toh lafda hoga.</p>
         <button id="start-btn" class="btn btn-primary" type="button">Start lafda</button>
-        <p class="hint kbd-hint">← → move · J punch · K throw · L switch weapon · B call bhai</p>
+        <p class="hint kbd-hint">WASD move · J punch · hold K, release to throw · Shift or double-tap to dodge · L weapon · B bhai</p>
         <p class="hint rotate-hint">Phone ghuma ke khelo: landscape mein bada lafda.</p>
       </section>
 
@@ -40,11 +40,12 @@
         <div class="pad left">
           <button class="tbtn" data-key="left" type="button" tabindex="-1">◀</button>
           <button class="tbtn" data-key="right" type="button" tabindex="-1">▶</button>
+          <button class="tbtn dodge" data-key="dodge" type="button" tabindex="-1">DODGE</button>
         </div>
         <div class="pad right">
           <button class="tbtn" id="bhai-btn" data-key="bhai" type="button" tabindex="-1">BHAI<span class="count">×3</span></button>
           <button class="tbtn" id="weapon-btn" data-key="cycle" type="button" tabindex="-1">Chappal</button>
-          <button class="tbtn big" data-key="throw" type="button" tabindex="-1">THROW</button>
+          <button class="tbtn big" data-key="throw" type="button" tabindex="-1">THROW<span class="count">hold</span></button>
           <button class="tbtn big" data-key="punch" type="button" tabindex="-1">PUNCH</button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { GROUND_Y, PALETTE } from '../game/constants';
 import type { Match } from '../game/types';
 import { drawBackground } from './background';
+import { drawAimPreview } from './aim';
 import { drawIncoming, drawNukeCutscene } from './cutscene';
 import { drawEffects } from './effects';
 import { drawFighter } from './fighter';
@@ -47,6 +48,8 @@ export function renderMatch(ctx: CanvasRenderingContext2D, m: Match, view: View,
     if (f.arrival) drawVehicle(ctx, f.arrival.style, f.x, GROUND_Y + f.depth, f.facing, f.arrival.t);
   }
   if (m.event) drawEventNpc(ctx, m.event);
+  const me = m.fighters.find((f) => f.id === m.controlledId);
+  if (me && m.phase === 'fight') drawAimPreview(ctx, m, me);
   for (const p of m.projectiles) drawWeapon(ctx, p.weapon, p.x, p.y, p.weapon === 'nuke' ? Math.atan2(p.vy, p.vx) : p.spin);
   drawEffects(ctx, m.effects);
   ctx.restore();

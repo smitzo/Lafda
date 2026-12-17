@@ -30,6 +30,26 @@ function circle(ctx: Ctx, x: number, y: number, r: number, fill: string): void {
   ctx.stroke();
 }
 
+/** Speed lines trailing a dodge. */
+function drawDodgeStreaks(ctx: Ctx, f: Fighter, baseY: number): void {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(26, 26, 26, 0.5)';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  const back = -f.dodgeDir;
+  for (const [y, len] of [
+    [-80, 34],
+    [-55, 46],
+    [-30, 30],
+  ] as const) {
+    ctx.beginPath();
+    ctx.moveTo(f.x + back * 22, baseY + y * f.look.scale);
+    ctx.lineTo(f.x + back * (22 + len), baseY + y * f.look.scale);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** Chappal under a foot, or a bare foot when it has been lost. */
 function foot(ctx: Ctx, x: number, chappal: boolean, skin: string): void {
   ctx.beginPath();
@@ -152,8 +172,16 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
   ctx.fill();
   ctx.restore();
 
+  const dodging = f.state === 'dodge';
+  if (dodging) drawDodgeStreaks(ctx, f, baseY);
+
   ctx.save();
   ctx.translate(f.x, baseY + f.koY);
+  if (dodging) {
+    // Lean into the dash and turn see-through while untouchable.
+    ctx.rotate(0.22 * f.dodgeDir);
+    if (f.stateT < FIGHTER.dodgeInvuln) ctx.globalAlpha = 0.55;
+  }
   if (ko) {
     // Lying flat: shift so the body is centred on the shadow.
     ctx.translate(lying ? -Math.sign(f.koAngle) * 49 * s : 0, lying ? -14 : -50 * s);

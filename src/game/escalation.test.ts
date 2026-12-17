@@ -49,7 +49,9 @@ describe('throwing', () => {
     other.x = 920;
     me.x = 300;
     enemy.x = 600;
-    run(m, 0.05, press({ throw: true }));
+    // Hold to charge, release to throw.
+    run(m, 0.6, press({ throw: true }));
+    run(m, 0.05, IDLE);
     runUntil(m, (x) => x.projectiles.length > 0, 1);
     expect(m.projectiles).toHaveLength(1);
     runUntil(m, (x) => x.projectiles.length === 0, 3);
@@ -62,6 +64,7 @@ describe('throwing', () => {
     const [me] = sideFighters(m, 'A');
     m.sides.A.selected = 'nuke';
     run(m, 0.5, press({ throw: true }));
+    run(m, 0.5, IDLE);
     expect(m.stats.topWeapon).toBe(0);
     expect(me.state).not.toBe('ko');
   });

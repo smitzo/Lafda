@@ -1,5 +1,5 @@
 import './style.css';
-import { STEP } from './game/constants';
+import { GAME_SPEED, STEP } from './game/constants';
 import { createMatch, startIntro, stepMatch } from './game/match';
 import type { Match } from './game/types';
 import { Input } from './input';
@@ -48,7 +48,7 @@ let acc = 0;
 let last = performance.now();
 
 function frame(now: number): void {
-  acc += Math.min(0.1, (now - last) / 1000) * speed;
+  acc += Math.min(0.1, (now - last) / 1000) * speed * GAME_SPEED;
   last = now;
 
   if (match.phase === 'title' && input.consume('skip')) screens.start();
@@ -83,6 +83,12 @@ function frame(now: number): void {
 
 requestAnimationFrame(frame);
 
+/** Controlled fighter's move state for the test hook. */
+function heroStats(): { state: string; charge: number; dodgeCd: number } {
+  const f = match.fighters.find((x) => x.id === match.controlledId);
+  return { state: f?.state ?? 'none', charge: f?.charge ?? -1, dodgeCd: f?.dodgeCd ?? 0 };
+}
+
 // Read-only hook for automated smoke tests.
 Object.defineProperty(window, '__lafda', {
   value: {
@@ -93,7 +99,7 @@ Object.defineProperty(window, '__lafda', {
       return match.result;
     },
     get stats() {
-      return { ...match.stats, flash: match.flash, projectiles: match.projectiles.length, arriving: match.fighters.filter((f) => f.arrival).length, bhaisCalledA: match.sides.A.bhaisCalled, fighters: match.fighters.length, cutscene: match.cutscene ? match.cutscene.t : -1 };
+      return { ...match.stats, flash: match.flash, projectiles: match.projectiles.length, arriving: match.fighters.filter((f) => f.arrival).length, bhaisCalledA: match.sides.A.bhaisCalled, fighters: match.fighters.length, cutscene: match.cutscene ? match.cutscene.t : -1, hero: heroStats() };
     },
     get introLines() {
       return [match.intro.variation.line1, match.intro.variation.line2];

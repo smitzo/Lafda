@@ -1,3 +1,6 @@
+/** Real-time playback rate. Below 1 so the brawl is easier to follow; game logic still runs in game seconds. */
+export const GAME_SPEED = 0.9;
+
 export const WORLD_W = 960;
 export const WORLD_H = 540;
 export const GROUND_Y = 452;
@@ -19,6 +22,17 @@ export const FIGHTER = {
   hurtTime: 0.22,
   throwReleaseAt: 0.16,
   throwDuration: 0.32,
+  dodgeTime: 0.22,
+  /** Invulnerable for this long at the start of a dodge. */
+  dodgeInvuln: 0.2,
+  dodgeCooldown: 0.8,
+  dodgeSpeed: 540,
+  /** Seconds of holding throw to reach full charge. */
+  chargeTime: 0.8,
+  /** Walking up and down the street (W/S). */
+  laneSpeed: 95,
+  minDepth: -26,
+  maxDepth: 28,
 } as const;
 
 export const PALETTE = {

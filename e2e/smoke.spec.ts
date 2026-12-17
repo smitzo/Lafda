@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 declare global {
   interface Window {
-    __lafda: { phase: string; result: { winner: string } | null; introLines: string[]; stats: { bhaisCalledA: number; topWeapon: number } };
+    __lafda: { phase: string; result: { winner: string } | null; introLines: string[]; stats: { bhaisCalledA: number; topWeapon: number; projectiles: number; hero: { state: string; charge: number; dodgeCd: number } } };
   }
 }
 
@@ -22,7 +22,7 @@ test('intro plays, the fight starts and an ending is reached', async ({ page }) 
 
   await expect.poll(() => phase(page), { timeout: 10_000 }).toBe('fight');
   await expect.poll(() => phase(page), { timeout: 40_000 }).toBe('over');
-  await expect(page.locator('#result-heading')).toHaveText(/JEETI|PIT GAYE|MUMMY|POLICE/);
+  await expect(page.locator('#result-heading')).toHaveText(/JEETI|PIT GAYE|MUMMY|PAPA|POLICE/);
   // The shareable news card is rendered and downloadable.
   await expect(page.locator('#news-img')).toBeVisible();
   await expect(page.locator('#news-img')).toHaveAttribute('alt', /BREAKING NEWS: Shoulder bump over/);
@@ -54,6 +54,29 @@ test('player can throw and call a bhai with keyboard or touch', async ({ page, i
   }
   await expect.poll(() => page.evaluate(() => window.__lafda.stats.bhaisCalledA)).toBe(1);
   await expect.poll(() => page.evaluate(() => window.__lafda.stats.topWeapon)).toBeGreaterThanOrEqual(0);
+});
+
+test('player can dodge and charge a throw', async ({ page, isMobile }) => {
+  await page.goto('/?seed=3&speed=2');
+  await page.getByRole('button', { name: 'Start lafda' }).click();
+  await expect.poll(() => phase(page), { timeout: 10_000 }).toBe('fight');
+  const hero = () => page.evaluate(() => window.__lafda.stats.hero);
+
+  if (isMobile) await page.locator('[data-key="dodge"]').tap();
+  else await page.keyboard.press('Shift');
+  await expect.poll(async () => (await hero()).dodgeCd).toBeGreaterThan(0);
+
+  const throwBtn = page.locator('[data-key="throw"]');
+  if (isMobile) {
+    const box = (await throwBtn.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+  } else await page.keyboard.down('k');
+  await expect.poll(async () => (await hero()).charge).toBeGreaterThan(0.3);
+  if (isMobile) await page.mouse.up();
+  else await page.keyboard.up('k');
+  await expect.poll(async () => (await hero()).charge).toBe(-1);
+  await expect.poll(() => page.evaluate(() => window.__lafda.stats.projectiles), { timeout: 3000 }).toBeGreaterThan(0);
 });
 
 test('runs with reduced motion preferred', async ({ page }) => {

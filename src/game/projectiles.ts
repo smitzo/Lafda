@@ -1,18 +1,18 @@
 import { addAnger } from './anger';
-import { applyHit, explode } from './combat';
+import { planArc } from './aim';
+import { GRAVITY } from './physics';
+import { applyHit, explode, isDodging } from './combat';
 import { FIGHTER, GROUND_Y, PALETTE } from './constants';
 import { spawnDust, spawnText } from './effects';
 import { isActive } from './fighters';
 import type { Fighter, Match, Projectile, WeaponId } from './types';
 import { weapon, weaponIndex } from './weapons';
 
-export const GRAVITY = 900;
+export { GRAVITY } from './physics';
 /** Length of the leader cutscene before the nuke drops. */
 export const NUKE_CUTSCENE = 2.4;
 /** Height above the top of the screen the nuke falls from. */
 const SKY_Y = -90;
-/** Height above the feet where a thrown weapon leaves the hand. */
-const HAND_HEIGHT = 86;
 
 /** Pays the cost and records stats for a throw. */
 function spend(m: Match, side: Fighter['side'], id: WeaponId): void {
@@ -26,28 +26,21 @@ function spend(m: Match, side: Fighter['side'], id: WeaponId): void {
  * Throws a weapon at `targetX` with an arc that lands there.
  * A nuke is not thrown: it starts the leader cutscene and drops from the sky afterwards, so this returns null.
  */
-export function launch(m: Match, f: Fighter, id: WeaponId, targetX: number): Projectile | null {
+export function launch(m: Match, f: Fighter, id: WeaponId, landX: number, damageScale = 1): Projectile | null {
   spend(m, f.side, id);
   if (id === 'nuke') {
-    m.cutscene = { kind: 'nuke', t: 0, side: f.side, targetX: Math.min(900, Math.max(60, targetX)) };
+    m.cutscene = { kind: 'nuke', t: 0, side: f.side, targetX: Math.min(900, Math.max(60, landX)) };
     return null;
   }
-  const w = weapon(id);
-  const startX = f.x + f.facing * 20;
-  const startY = GROUND_Y + f.depth - HAND_HEIGHT * f.look.scale;
-  const dx = targetX - startX;
-  const flight = Math.max(0.45, Math.min(w.airtime * 1.6, (w.airtime * Math.abs(dx)) / 500 + 0.25));
-  // Solve for the arc that falls back to roughly body height at the target.
-  const landY = GROUND_Y - FIGHTER.bodyH * 0.45;
-  const vy = (landY - startY - 0.5 * GRAVITY * flight * flight) / flight;
-  const p: Projectile = { id: m.nextId++, weapon: id, side: f.side, x: startX, y: startY, vx: dx / flight, vy, spin: 0, t: 0 };
+  const arc = planArc(f, id, landX);
+  const p: Projectile = { id: m.nextId++, weapon: id, side: f.side, x: arc.x, y: arc.y, vx: arc.vx, vy: arc.vy, spin: 0, t: 0, damageScale };
   m.projectiles.push(p);
   return p;
 }
 
 /** Drops a weapon straight down from above the screen. */
 export function dropFromSky(m: Match, side: Fighter['side'], id: WeaponId, x: number): Projectile {
-  const p: Projectile = { id: m.nextId++, weapon: id, side, x, y: SKY_Y, vx: 0, vy: 260, spin: 0, t: 0 };
+  const p: Projectile = { id: m.nextId++, weapon: id, side, x, y: SKY_Y, vx: 0, vy: 260, spin: 0, t: 0, damageScale: 1 };
   m.projectiles.push(p);
   return p;
 }
@@ -67,7 +60,7 @@ export function updateCutscene(m: Match, dt: number): boolean {
 }
 
 function hitsFighter(p: Projectile, f: Fighter): boolean {
-  if (f.side === p.side || !isActive(f)) return false;
+  if (f.side === p.side || !isActive(f) || isDodging(f)) return false;
   const top = GROUND_Y - FIGHTER.bodyH * f.look.scale - 14;
   return Math.abs(p.x - f.x) < FIGHTER.bodyW / 2 + 10 && p.y >= top && p.y <= GROUND_Y;
 }
@@ -75,7 +68,7 @@ function hitsFighter(p: Projectile, f: Fighter): boolean {
 function detonate(m: Match, p: Projectile): void {
   const w = weapon(p.weapon);
   if (w.radius > 0) {
-    explode(m, { x: p.x, y: Math.min(p.y, GROUND_Y - 20), radius: w.radius, damage: w.damage, knockback: w.knockback, shake: w.shake, word: w.word, side: p.side });
+    explode(m, { x: p.x, y: Math.min(p.y, GROUND_Y - 20), radius: w.radius, damage: w.damage * p.damageScale, knockback: w.knockback, shake: w.shake, word: w.word, side: p.side });
     if (p.weapon === 'nuke') {
       m.flash = 1;
       m.effects.push({ kind: 'mushroom', x: p.x, y: GROUND_Y, vx: 0, vy: 0, t: 0, ttl: 2.6, size: w.radius, color: PALETTE.orange });
@@ -97,7 +90,7 @@ export function updateProjectiles(m: Match, dt: number): void {
     const victim = m.fighters.find((f) => hitsFighter(p, f));
     if (victim) {
       if (w.radius > 0) detonate(m, p);
-      else applyHit(m, victim, w.damage, p.vx >= 0 ? 1 : -1, { knockback: w.knockback, shake: w.shake, word: w.word });
+      else applyHit(m, victim, w.damage * p.damageScale, p.vx >= 0 ? 1 : -1, { knockback: w.knockback, shake: w.shake, word: w.word });
       done.add(p.id);
     } else if (p.y >= GROUND_Y - 4) {
       if (w.radius > 0) detonate(m, p);

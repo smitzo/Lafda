@@ -29,9 +29,11 @@ npm run test:e2e                 # desktop + phone smoke tests on the build
 
 | Action | Keyboard | Touch |
 |---|---|---|
-| Move | ← → or A D | ◀ ▶ |
+| Move left / right | A D or ← → | ◀ ▶ |
+| Walk up / down the street | W S or ↑ ↓ | |
 | Punch | J or Space | PUNCH |
-| Throw | K | THROW |
+| Throw: hold to charge, release to throw (more charge = farther and harder) | K | THROW |
+| Dodge (short dash, briefly untouchable) | Shift, or double-tap a direction | DODGE |
 | Switch weapon | L or Q | weapon button |
 | Call bhai (max 3) | B | BHAI |
 | Skip intro (after the first time) | Enter or Space | Skip |

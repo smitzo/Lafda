@@ -4,18 +4,21 @@ import { enemySide, nearestEnemy, sideFighters } from './fighters';
 import { blockedByAlly } from './spacing';
 import type { Fighter, FighterInput, Match, SideId, WeaponId } from './types';
 import { unlockedWeapons } from './weapons';
+import { idealPower } from './aim';
 
 export interface BotTuning {
   punchChance: number;
   throwChance: number;
   /** May spend anger on bombs and nukes. Player allies may not, so the player decides when to nuke. */
   heavy: boolean;
+  /** Chance per think tick to dodge an incoming throw. */
+  dodgeChance: number;
   thinkMin: number;
   thinkMax: number;
 }
 
-export const BOT_TUNING: BotTuning = { punchChance: 0.4, throwChance: 0.35, heavy: true, thinkMin: 0.18, thinkMax: 0.4 };
-export const ALLY_TUNING: BotTuning = { punchChance: 0.38, throwChance: 0.3, heavy: false, thinkMin: 0.2, thinkMax: 0.42 };
+export const BOT_TUNING: BotTuning = { punchChance: 0.4, throwChance: 0.35, heavy: true, dodgeChance: 0.3, thinkMin: 0.18, thinkMax: 0.4 };
+export const ALLY_TUNING: BotTuning = { punchChance: 0.38, throwChance: 0.3, heavy: false, dodgeChance: 0.25, thinkMin: 0.2, thinkMax: 0.42 };
 
 /** Picks what to throw: heavy weapons when allowed and available, otherwise one of the free ones, favouring the biggest. */
 export function chooseWeapon(m: Match, f: Fighter, tuning: BotTuning): WeaponId {
@@ -33,8 +36,15 @@ export function botInput(m: Match, f: Fighter, dt: number, tuning: BotTuning = B
   if (f.ai.thinkT <= 0) {
     f.ai.thinkT = m.rng.range(tuning.thinkMin, tuning.thinkMax);
     f.ai.throw = null;
+    f.ai.dodge = false;
     const target = nearestEnemy(m, f);
-    if (!target) {
+    const threat = incoming(m, f);
+    if (threat !== 0 && f.dodgeCd <= 0 && m.rng.chance(tuning.dodgeChance)) {
+      // Step out of the way of something flying in.
+      f.ai.dodge = true;
+      f.ai.move = threat === 1 ? -1 : 1;
+      f.ai.punch = false;
+    } else if (!target) {
       f.ai.move = 0;
       f.ai.punch = false;
     } else {
@@ -63,7 +73,22 @@ export function botInput(m: Match, f: Fighter, dt: number, tuning: BotTuning = B
       }
     }
   }
-  return { move: f.ai.move, punch: f.ai.punch, throw: f.ai.throw };
+  const target = nearestEnemy(m, f);
+  const power = f.ai.throw && target ? Math.max(0, Math.min(1, idealPower(f.x, target.x) + m.rng.range(-0.12, 0.12))) : 1;
+  const out = { move: f.ai.move, punch: f.ai.punch, throw: f.ai.throw, throwPower: power, dodge: f.ai.dodge };
+  f.ai.dodge = false;
+  return out;
+}
+
+/** Direction (+1 from the right, -1 from the left) of an enemy throw about to arrive, or 0. */
+export function incoming(m: Match, f: Fighter): -1 | 0 | 1 {
+  for (const p of m.projectiles) {
+    if (p.side === f.side || p.vx === 0) continue;
+    const dx = f.x - p.x;
+    const closing = (dx > 0 && p.vx > 0) || (dx < 0 && p.vx < 0);
+    if (closing && Math.abs(dx) < 170) return p.vx > 0 ? -1 : 1;
+  }
+  return 0;
 }
 
 /** Side-level decisions: call a bhai when outnumbered or someone is hurt. */

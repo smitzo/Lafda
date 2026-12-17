@@ -12,9 +12,16 @@ export interface HitOptions {
   word?: boolean | string;
 }
 
+/** True during the invulnerable start of a dodge. */
+export function isDodging(f: Fighter): boolean {
+  return f.state === 'dodge' && f.stateT < FIGHTER.dodgeInvuln;
+}
+
 /** Applies damage to one fighter. Returns true if the hit knocked them out. */
 export function applyHit(m: Match, target: Fighter, amount: number, dir: 1 | -1, opts: HitOptions = {}): boolean {
-  if (!isActive(target)) return false;
+  if (!isActive(target) || isDodging(target)) return false;
+  // Getting hit spoils a throw being charged.
+  target.charge = null;
   target.hp -= amount;
   const knock = opts.knockback ?? FIGHTER.knockback;
   target.vx += dir * knock;

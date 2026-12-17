@@ -22,10 +22,12 @@ nothing from the other layers, which is what makes it testable in Node.
 |---|---|
 | `match.ts` | State machine `title -> intro -> fight -> event -> over`, one `stepMatch` per tick |
 | `intro.ts` | The signature walk/bump/lines/slam timeline, a pure function of time and variation |
-| `fight.ts` | Per-fighter update: movement, punch, throw, hurt, KO, control hand-off |
+| `fight.ts` | Per-fighter update: movement and lanes, punch, charged throw, dodge, hurt, KO, control hand-off |
+| `aim.ts` | Pure throw math shared by physics and the aim preview: landing spot from charge, damage scale, arc |
+| `damage.ts` | Damage stage (0–4) as a pure function of health; per-fighter mark offsets |
 | `combat.ts` | Hits, knockouts and explosions (damage falloff, side filtering) |
 | `weapons.ts` | The escalation ladder as data: unlock anger, damage, radius, cost |
-| `projectiles.ts` | Auto-aimed arcs, direct hits, ground impacts, nuke flash |
+| `projectiles.ts` | Thrown arcs, direct hits, ground impacts, the nuke cutscene and its drop from the sky |
 | `anger.ts` | Anger meter rules (passive, damage taken, damage dealt) |
 | `bhai.ts` | Call Bhai limit, cooldown and arrival (run, bike, auto) |
 | `spacing.ts` | Crowd separation and the back-row rule that keeps fights readable |
@@ -47,13 +49,24 @@ Adding a weapon is a data change in `weapons.ts` plus a drawing case in
 - Random endings never start before `EVENTS.minFightT`; police always end a
   fight by `EVENTS.policeAt`, so no match runs forever.
 - At most `BHAI.max` (3) bhais per side per match.
+- A nuke never flies as an arc: launching it freezes the fight for
+  `NUKE_CUTSCENE` seconds (no fighter, clock or projectile moves), then the bomb
+  drops straight down onto the aimed spot.
+- Damage visuals are derived from health on every frame, never stored, so they
+  cannot drift from it.
+- A dodging fighter is untouchable for `FIGHTER.dodgeInvuln`; any hit cancels a
+  throw being charged.
+- Lane movement (W/S) only changes depth for drawing and crowding; hits are
+  decided on the x axis, so lanes never make a fighter unreachable.
 - Reduced motion disables shake, intro zoom and the slam scale, softens the nuke
   flash and keeps the police siren steady instead of flashing.
 
 ## Pacing
 
-Measured over 40 seeded bot-vs-bot matches (v1 tuning): median fight ~44 s,
-first sutli bomb ~16 s, first nuke ~25 s (in ~80% of matches). Endings: ~55%
-knockout, ~40% Mummy, the rest police. Tuning constants live next to the rules
+Measured over 40 seeded bot-vs-bot matches in game seconds (v2 tuning, with
+dodging and charged throws): median fight ~43 s, first sutli bomb ~16 s, first
+nuke ~30 s (in ~58% of matches). Endings: ~52% knockout, the rest split between
+Mummy, Papa and police. Real time plays at `GAME_SPEED` (0.9x) so the brawl is
+easier to follow. Tuning constants live next to the rules
 they affect: `FIGHTER` in `constants.ts`, `ANGER`, `BHAI`, `EVENTS`,
 `SPACING` and the bot tunings.

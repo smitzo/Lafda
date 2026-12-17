@@ -28,13 +28,17 @@ export function createFighter(id: number, side: SideId, name: string, rng: Rng, 
     punchPending: false,
     throwCd: 0,
     throwPending: null,
+    throwPower: 1,
+    charge: null,
+    dodgeCd: 0,
+    dodgeDir: 1,
     isBhai: false,
     arrival: null,
     walkPhase: 0,
     koY: 0,
     koVy: 0,
     koAngle: 0,
-    ai: { thinkT: 0, move: 0, punch: false, throw: null, gap: rng.range(40, 54) },
+    ai: { thinkT: 0, move: 0, punch: false, throw: null, dodge: false, gap: rng.range(40, 54) },
   };
 }
 
