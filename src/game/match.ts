@@ -7,7 +7,7 @@ import { ensureControl, inputFor, KO_END_DELAY, knockoutWinner, lastKoAge, updat
 import { createFighter } from './fighters';
 import { rollEvent, startEvent, updateEvent } from './events';
 import { applyIntro, INTRO, makeVariation } from './intro';
-import { updateProjectiles } from './projectiles';
+import { updateCutscene, updateProjectiles } from './projectiles';
 import { separate } from './spacing';
 import { createRng } from './rng';
 import type { Match, PlayerInput, SideId } from './types';
@@ -36,6 +36,7 @@ export function createMatch(seed: number): Match {
     shake: 0,
     result: null,
     event: null,
+    cutscene: null,
     stats: { topWeapon: -1, nukes: 0 },
     nextId: 1,
   };
@@ -75,6 +76,8 @@ function stepIntro(m: Match, dt: number): void {
 
 function stepFight(m: Match, dt: number, input: PlayerInput, opts: MatchOptions): void {
   const autoplay = opts.autoplay ?? false;
+  // The nuke cutscene freezes the whole fight.
+  if (updateCutscene(m, dt)) return;
   m.fightT += dt;
   tickAnger(m, dt);
   tickBhaiCooldowns(m, dt);

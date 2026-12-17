@@ -93,7 +93,7 @@ Object.defineProperty(window, '__lafda', {
       return match.result;
     },
     get stats() {
-      return { ...match.stats, flash: match.flash, projectiles: match.projectiles.length, arriving: match.fighters.filter((f) => f.arrival).length, bhaisCalledA: match.sides.A.bhaisCalled, fighters: match.fighters.length };
+      return { ...match.stats, flash: match.flash, projectiles: match.projectiles.length, arriving: match.fighters.filter((f) => f.arrival).length, bhaisCalledA: match.sides.A.bhaisCalled, fighters: match.fighters.length, cutscene: match.cutscene ? match.cutscene.t : -1 };
     },
     get introLines() {
       return [match.intro.variation.line1, match.intro.variation.line2];

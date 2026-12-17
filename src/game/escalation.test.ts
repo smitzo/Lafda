@@ -5,7 +5,7 @@ import { explode } from './combat';
 import { FIGHTER } from './constants';
 import { sideFighters } from './fighters';
 import { createMatch, skipIntro, startIntro } from './match';
-import { launch } from './projectiles';
+import { launch, NUKE_CUTSCENE } from './projectiles';
 import { IDLE, press, run, runUntil } from './testing';
 import type { Match } from './types';
 
@@ -73,11 +73,33 @@ describe('throwing', () => {
     const [me] = sideFighters(m, 'A');
     launch(m, me, 'nuke', 640);
     expect(m.sides.A.anger).toBe(40);
+    expect(m.cutscene).not.toBeNull();
+    runUntil(m, (x) => x.cutscene === null, 4);
     runUntil(m, (x) => x.projectiles.length === 0, 4);
     expect(m.flash).toBeGreaterThan(0.5);
     expect(sideFighters(m, 'A').every((f) => f.hp === FIGHTER.maxHp)).toBe(true);
     expect(sideFighters(m, 'B').every((f) => f.hp < FIGHTER.maxHp)).toBe(true);
     expect(m.stats.nukes).toBe(1);
+  });
+
+  it('the nuke cutscene freezes the fight, then the bomb falls from the sky at the target', () => {
+    const m = fightingMatch();
+    for (const f of m.fighters) f.ai.thinkT = 0;
+    m.sides.A.anger = 100;
+    const [me] = sideFighters(m, 'A');
+    launch(m, me, 'nuke', 640);
+    const frozen = m.fighters.map((f) => [f.x, f.hp]);
+    const clock = m.fightT;
+    run(m, NUKE_CUTSCENE - 0.1, IDLE, true);
+    expect(m.fighters.map((f) => [f.x, f.hp])).toEqual(frozen);
+    expect(m.fightT).toBe(clock);
+    expect(m.projectiles).toHaveLength(0);
+    run(m, 0.2, IDLE, true);
+    expect(m.cutscene).toBeNull();
+    const bomb = m.projectiles.find((p) => p.weapon === 'nuke');
+    expect(bomb?.x).toBe(640);
+    expect(bomb?.y).toBeLessThan(0);
+    expect(bomb?.vx).toBe(0);
   });
 
   it('explosion damage falls off with distance', () => {

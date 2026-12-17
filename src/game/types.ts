@@ -130,6 +130,14 @@ export interface MatchEvent {
   dir: 1 | -1;
 }
 
+/** Fight freezes while the nuke cutscene plays; the bomb then drops at `targetX`. */
+export interface Cutscene {
+  kind: 'nuke';
+  t: number;
+  side: SideId;
+  targetX: number;
+}
+
 export interface MatchStats {
   /** Index into the weapon ladder of the biggest weapon thrown, -1 if none. */
   topWeapon: number;
@@ -153,6 +161,7 @@ export interface Match {
   shake: number;
   result: MatchResult | null;
   event: MatchEvent | null;
+  cutscene: Cutscene | null;
   stats: MatchStats;
   nextId: number;
 }

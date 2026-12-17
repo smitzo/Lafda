@@ -1,6 +1,7 @@
 import { GROUND_Y, PALETTE } from '../game/constants';
 import type { Match } from '../game/types';
 import { drawBackground } from './background';
+import { drawIncoming, drawNukeCutscene } from './cutscene';
 import { drawEffects } from './effects';
 import { drawFighter } from './fighter';
 import { drawHud } from './hud';
@@ -38,6 +39,7 @@ export function renderMatch(ctx: CanvasRenderingContext2D, m: Match, view: View,
     ctx.translate(-z.cx, -z.cy);
   }
   drawBackground(ctx, view.scale);
+  drawIncoming(ctx, m.projectiles, m.time);
   const ordered = [...m.fighters].sort((p, q) => p.depth - q.depth);
   for (const f of ordered) {
     drawFighter(ctx, f, { time: m.time, highlight: m.phase === 'fight' && f.id === m.controlledId });
@@ -62,4 +64,6 @@ export function renderMatch(ctx: CanvasRenderingContext2D, m: Match, view: View,
 
   if (m.phase === 'intro') drawIntroOverlay(ctx, m, opts.reducedMotion);
   if (m.phase === 'fight' || m.phase === 'event' || m.phase === 'over') drawHud(ctx, m);
+  // The cut-in panel covers the HUD too.
+  if (m.cutscene) drawNukeCutscene(ctx, m.cutscene, opts.reducedMotion);
 }

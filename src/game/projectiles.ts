@@ -1,17 +1,37 @@
 import { addAnger } from './anger';
 import { applyHit, explode } from './combat';
 import { FIGHTER, GROUND_Y, PALETTE } from './constants';
-import { spawnDust } from './effects';
+import { spawnDust, spawnText } from './effects';
 import { isActive } from './fighters';
 import type { Fighter, Match, Projectile, WeaponId } from './types';
 import { weapon, weaponIndex } from './weapons';
 
 export const GRAVITY = 900;
+/** Length of the leader cutscene before the nuke drops. */
+export const NUKE_CUTSCENE = 2.4;
+/** Height above the top of the screen the nuke falls from. */
+const SKY_Y = -90;
 /** Height above the feet where a thrown weapon leaves the hand. */
 const HAND_HEIGHT = 86;
 
-/** Spawns a projectile aimed at `targetX`, with an arc that lands there. */
-export function launch(m: Match, f: Fighter, id: WeaponId, targetX: number): Projectile {
+/** Pays the cost and records stats for a throw. */
+function spend(m: Match, side: Fighter['side'], id: WeaponId): void {
+  const w = weapon(id);
+  if (w.angerCost > 0) addAnger(m, side, -w.angerCost);
+  if (id === 'nuke') m.stats.nukes++;
+  m.stats.topWeapon = Math.max(m.stats.topWeapon, weaponIndex(id));
+}
+
+/**
+ * Throws a weapon at `targetX` with an arc that lands there.
+ * A nuke is not thrown: it starts the leader cutscene and drops from the sky afterwards, so this returns null.
+ */
+export function launch(m: Match, f: Fighter, id: WeaponId, targetX: number): Projectile | null {
+  spend(m, f.side, id);
+  if (id === 'nuke') {
+    m.cutscene = { kind: 'nuke', t: 0, side: f.side, targetX: Math.min(900, Math.max(60, targetX)) };
+    return null;
+  }
   const w = weapon(id);
   const startX = f.x + f.facing * 20;
   const startY = GROUND_Y + f.depth - HAND_HEIGHT * f.look.scale;
@@ -22,10 +42,28 @@ export function launch(m: Match, f: Fighter, id: WeaponId, targetX: number): Pro
   const vy = (landY - startY - 0.5 * GRAVITY * flight * flight) / flight;
   const p: Projectile = { id: m.nextId++, weapon: id, side: f.side, x: startX, y: startY, vx: dx / flight, vy, spin: 0, t: 0 };
   m.projectiles.push(p);
-  if (w.angerCost > 0) addAnger(m, f.side, -w.angerCost);
-  if (id === 'nuke') m.stats.nukes++;
-  m.stats.topWeapon = Math.max(m.stats.topWeapon, weaponIndex(id));
   return p;
+}
+
+/** Drops a weapon straight down from above the screen. */
+export function dropFromSky(m: Match, side: Fighter['side'], id: WeaponId, x: number): Projectile {
+  const p: Projectile = { id: m.nextId++, weapon: id, side, x, y: SKY_Y, vx: 0, vy: 260, spin: 0, t: 0 };
+  m.projectiles.push(p);
+  return p;
+}
+
+/** Advances the cutscene. Returns true while the fight should stay frozen. */
+export function updateCutscene(m: Match, dt: number): boolean {
+  const c = m.cutscene;
+  if (!c) return false;
+  c.t += dt;
+  if (c.t >= NUKE_CUTSCENE) {
+    m.cutscene = null;
+    dropFromSky(m, c.side, 'nuke', c.targetX);
+    spawnText(m, c.targetX, 120, 'SEEEEEUUU...', PALETTE.paper, 30);
+    return false;
+  }
+  return true;
 }
 
 function hitsFighter(p: Projectile, f: Fighter): boolean {
@@ -53,7 +91,7 @@ export function updateProjectiles(m: Match, dt: number): void {
     p.vy += GRAVITY * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.spin += dt * (p.vx >= 0 ? 14 : -14);
+    p.spin += p.vx === 0 ? 0 : dt * (p.vx >= 0 ? 14 : -14);
     const w = weapon(p.weapon);
 
     const victim = m.fighters.find((f) => hitsFighter(p, f));
