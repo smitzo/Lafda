@@ -13,7 +13,7 @@ export const INTRO = {
 
 /** Fight start positions per side, front fighter first. */
 export const START_X: Record<SideId, readonly number[]> = { A: [330, 252], B: [630, 708] };
-export const FIGHT_DEPTH: Record<SideId, readonly number[]> = { A: [4, -8], B: [6, -6] };
+export const FIGHT_DEPTH: Record<SideId, readonly number[]> = { A: [10, -14], B: [14, -10] };
 
 const WALK = {
   A: { front: [-70, 466], back: [-160, 392] },

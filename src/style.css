@@ -76,7 +76,52 @@ body {
 }
 
 .result {
-  font-size: clamp(40px, 9vw, 88px);
+  font-size: clamp(30px, min(7vw, 11vh), 76px);
+}
+
+.over-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  max-height: 100%;
+}
+
+.over-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.news-card {
+  display: block;
+  width: auto;
+  max-width: min(86vw, 520px);
+  max-height: 44dvh;
+  border: 3px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+  transform: rotate(-1.5deg);
+  background: var(--paper);
+}
+
+/* Wide screens: card on the left, result and buttons on the right. */
+@media (min-aspect-ratio: 4/3) {
+  .over-layout {
+    flex-direction: row;
+    gap: 40px;
+  }
+
+  .news-card {
+    max-height: 72dvh;
+    max-width: 46vw;
+  }
+}
+
+a.btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
 }
 
 .tagline {

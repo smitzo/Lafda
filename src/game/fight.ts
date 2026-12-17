@@ -4,6 +4,7 @@ import { resolvePunch, updateKo } from './combat';
 import { ARENA_MAX, ARENA_MIN, FIGHTER } from './constants';
 import { enemySide, isActive, isAlive, nearestEnemy, sideFighters } from './fighters';
 import { launch } from './projectiles';
+import { SPACING } from './spacing';
 import type { Fighter, FighterInput, Match, PlayerInput, SideId } from './types';
 import { currentWeapon, isUnlocked, weapon } from './weapons';
 
@@ -75,7 +76,7 @@ export function updateFighter(m: Match, f: Fighter, input: FighterInput, dt: num
   } else if (!startAction(m, f, input)) {
     move = input.move;
     // Do not walk through the nearest enemy.
-    if (target && move === f.facing && Math.abs(target.x - f.x) < 30) move = 0;
+    if (target && move === f.facing && Math.abs(target.x - f.x) < SPACING.enemy) move = 0;
     f.state = move !== 0 ? 'walk' : 'idle';
   }
 

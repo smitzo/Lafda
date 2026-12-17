@@ -61,7 +61,8 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
 
   const hurt = f.state === 'hurt';
   if (hurt) ctx.rotate(-0.12);
-  const walking = f.state === 'walk';
+  const fleeing = f.state === 'flee';
+  const walking = f.state === 'walk' || (fleeing && f.stateT > 0.35);
   const swing = walking ? Math.sin(f.walkPhase) * 0.55 : 0;
   const bob = walking ? Math.abs(Math.sin(f.walkPhase)) * -3 : 0;
   const hipY = -42 + bob;
@@ -100,6 +101,10 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
   if (throwing) {
     handX = released ? 30 : -14;
     handY = released ? shoulderY - 4 : shoulderY - 28;
+  } else if (fleeing) {
+    // Panic: hands up.
+    handX = 8;
+    handY = shoulderY - 30;
   }
   limb(ctx, 6, shoulderY + 6, handX, handY, f.look.skin, 8);
   circle(ctx, handX, handY, punching ? 8 : 6, f.look.skin);
@@ -148,7 +153,7 @@ export function drawFighter(ctx: Ctx, f: Fighter, opts: FighterDrawOptions): voi
     }
   }
   if (f.look.mustache) ctx.fillRect(4, headY + 4, 10, 3);
-  if (punching || throwing || hurt || ko) {
+  if (punching || throwing || hurt || ko || fleeing) {
     ctx.beginPath();
     ctx.ellipse(9, headY + 9, 3.5, hurt || ko ? 4 : 2.5, 0, 0, Math.PI * 2);
     ctx.fill();

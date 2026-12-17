@@ -5,8 +5,10 @@ import { NAMES_A, NAMES_B, STEP } from './constants';
 import { updateEffects } from './effects';
 import { ensureControl, inputFor, KO_END_DELAY, knockoutWinner, lastKoAge, updateFighter } from './fight';
 import { createFighter } from './fighters';
+import { rollEvent, startEvent, updateEvent } from './events';
 import { applyIntro, INTRO, makeVariation } from './intro';
 import { updateProjectiles } from './projectiles';
+import { separate } from './spacing';
 import { createRng } from './rng';
 import type { Match, PlayerInput, SideId } from './types';
 import { cycleWeapon } from './weapons';
@@ -33,6 +35,7 @@ export function createMatch(seed: number): Match {
     controlledId: 0,
     shake: 0,
     result: null,
+    event: null,
     stats: { topWeapon: -1, nukes: 0 },
     nextId: 1,
   };
@@ -84,11 +87,25 @@ function stepFight(m: Match, dt: number, input: PlayerInput, opts: MatchOptions)
   sideAi(m, 'B', dt);
   // Copy: bhais may join mid-loop.
   for (const f of [...m.fighters]) updateFighter(m, f, inputFor(m, f, dt, input, autoplay), dt);
+  separate(m);
   updateProjectiles(m, dt);
   ensureControl(m);
   const winner = knockoutWinner(m);
-  if (winner && lastKoAge(m) >= KO_END_DELAY) {
-    m.result = { type: 'ko', winner };
+  if (winner) {
+    if (lastKoAge(m) >= KO_END_DELAY) {
+      m.result = { type: 'ko', winner };
+      m.phase = 'over';
+    }
+    return;
+  }
+  const event = rollEvent(m, dt);
+  if (event) startEvent(m, event);
+}
+
+function stepEvent(m: Match, dt: number): void {
+  for (const f of m.fighters) if (f.state === 'ko') updateFighter(m, f, { move: 0, punch: false, throw: null }, dt);
+  if (updateEvent(m, dt) && m.event) {
+    m.result = { type: m.event.kind };
     m.phase = 'over';
   }
 }
@@ -103,7 +120,9 @@ export function stepMatch(m: Match, input: PlayerInput, opts: MatchOptions = {},
     else stepIntro(m, dt);
   } else if (m.phase === 'fight') {
     stepFight(m, dt, input, opts);
-  } else if (m.phase === 'over') {
+  } else if (m.phase === 'event') {
+    stepEvent(m, dt);
+  } else if (m.phase === 'over' && !m.event) {
     for (const f of m.fighters) updateFighter(m, f, { move: 0, punch: false, throw: null }, dt);
     updateProjectiles(m, dt);
   }

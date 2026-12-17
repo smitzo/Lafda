@@ -4,7 +4,7 @@ export const ANGER = {
   max: 100,
   /** Slow passive build-up so every fight escalates eventually. */
   perSecond: 0.75,
-  perDamageTaken: 0.25,
+  perDamageTaken: 0.2,
   perDamageDealt: 0.1,
 } as const;
 

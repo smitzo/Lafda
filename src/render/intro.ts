@@ -36,7 +36,7 @@ export function introZoom(m: Match, reducedMotion: boolean): { zoom: number; cx:
 }
 
 /** Overlays for the intro: bump burst, dropped item, speech bubbles and the LAFDA slam. */
-export function drawIntroOverlay(ctx: Ctx, m: Match): void {
+export function drawIntroOverlay(ctx: Ctx, m: Match, reducedMotion = false): void {
   const t = m.intro.t;
   const v = m.intro.variation;
   const { a, b } = bumpers(m);
@@ -74,7 +74,8 @@ export function drawIntroOverlay(ctx: Ctx, m: Match): void {
   }
 
   if (t >= INTRO.line2End) {
-    const k = Math.min((t - INTRO.line2End) / 0.14, 1);
+    // The slam zooms in from huge; with reduced motion it simply appears.
+    const k = reducedMotion ? 1 : Math.min((t - INTRO.line2End) / 0.14, 1);
     const scale = 2.4 - 1.4 * k;
     ctx.save();
     ctx.fillStyle = `rgba(26, 26, 26, ${0.25 * k})`;

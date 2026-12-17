@@ -2,8 +2,9 @@ import type { Item } from './constants';
 import type { Rng } from './rng';
 
 export type SideId = 'A' | 'B';
-export type Phase = 'title' | 'intro' | 'fight' | 'over';
-export type FighterState = 'idle' | 'walk' | 'punch' | 'throw' | 'hurt' | 'ko';
+export type Phase = 'title' | 'intro' | 'fight' | 'event' | 'over';
+export type EventKind = 'mummy' | 'police';
+export type FighterState = 'idle' | 'walk' | 'punch' | 'throw' | 'hurt' | 'flee' | 'ko';
 export type WeaponId = 'chappal' | 'stone' | 'brick' | 'bomb' | 'nuke';
 export type ArrivalStyle = 'run' | 'bike' | 'auto';
 
@@ -115,9 +116,15 @@ export interface IntroState {
   variation: IntroVariation;
 }
 
-export interface MatchResult {
-  type: 'ko';
-  winner: SideId;
+export type MatchResult = { type: 'ko'; winner: SideId } | { type: EventKind };
+
+/** A random ending in progress: an NPC walks in and everyone runs. */
+export interface MatchEvent {
+  kind: EventKind;
+  t: number;
+  /** NPC position and walking direction. */
+  x: number;
+  dir: 1 | -1;
 }
 
 export interface MatchStats {
@@ -142,6 +149,7 @@ export interface Match {
   controlledId: number;
   shake: number;
   result: MatchResult | null;
+  event: MatchEvent | null;
   stats: MatchStats;
   nextId: number;
 }

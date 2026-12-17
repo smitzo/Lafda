@@ -22,10 +22,17 @@
       <button id="skip-btn" class="btn btn-small skip" type="button" hidden>Skip ▶▶</button>
 
       <section id="over-screen" class="overlay" aria-live="polite" hidden>
-        <h2 id="result-heading" class="result"></h2>
-        <p id="result-sub" class="tagline"></p>
-        <div class="row">
-          <button id="rematch-btn" class="btn btn-primary" type="button">Rematch (R)</button>
+        <div class="over-layout">
+          <img id="news-img" class="news-card" alt="" hidden />
+          <div class="over-side">
+            <h2 id="result-heading" class="result"></h2>
+            <p id="result-sub" class="tagline"></p>
+            <div class="row">
+              <button id="rematch-btn" class="btn btn-primary" type="button">Rematch (R)</button>
+              <a id="download-btn" class="btn btn-small" download="lafda-news.png" href="#" hidden>Download card</a>
+              <button id="share-btn" class="btn btn-small" type="button" hidden>Share</button>
+            </div>
+          </div>
         </div>
       </section>
 

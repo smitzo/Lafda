@@ -1,4 +1,6 @@
 import { bhaisLeft } from '../game/bhai';
+import { buildNews } from '../game/news';
+import { renderNewsCard } from '../render/newsCard';
 import type { Match } from '../game/types';
 import { currentWeapon } from '../game/weapons';
 
@@ -12,6 +14,20 @@ export interface Screens {
   start: () => void;
   rematch: () => void;
   sync: (m: Match, canSkip: boolean) => void;
+}
+
+const RESULT_TEXT = {
+  win: { heading: 'TERI GANG JEETI!', sub: 'Unki gang ghar bhaag gayi.' },
+  loss: { heading: 'PIT GAYE!', sub: 'Agli baar bhaiyon ko jaldi bulana.' },
+  mummy: { heading: 'MUMMY AA GAYI!', sub: 'Lafda khatam. Sab ghar chalo.' },
+  police: { heading: 'POLICE AA GAYI!', sub: 'Sab bhaag gaye. Kal phir milte hain.' },
+} as const;
+
+export function resultText(m: Match): { heading: string; sub: string } {
+  const r = m.result;
+  if (!r) return { heading: '', sub: '' };
+  if (r.type === 'ko') return r.winner === 'A' ? RESULT_TEXT.win : RESULT_TEXT.loss;
+  return RESULT_TEXT[r.type];
 }
 
 function el<T extends HTMLElement>(selector: string): T {
@@ -33,6 +49,43 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
   const weaponBtn = el<HTMLButtonElement>('#weapon-btn');
   const bhaiBtn = el<HTMLButtonElement>('#bhai-btn');
   const bhaiCount = bhaiBtn.querySelector<HTMLElement>('.count');
+  const newsImg = el<HTMLImageElement>('#news-img');
+  const downloadBtn = el<HTMLAnchorElement>('#download-btn');
+  const shareBtn = el<HTMLButtonElement>('#share-btn');
+  let cardUrl: string | null = null;
+  let cardFile: File | null = null;
+
+  function clearCard(): void {
+    if (cardUrl) URL.revokeObjectURL(cardUrl);
+    cardUrl = null;
+    cardFile = null;
+    newsImg.hidden = true;
+    downloadBtn.hidden = true;
+    shareBtn.hidden = true;
+  }
+
+  /** Renders the news card for a finished match and wires download/share. */
+  async function showCard(m: Match): Promise<void> {
+    clearCard();
+    const story = buildNews(m);
+    const blob = await renderNewsCard(story);
+    if (!blob || m.phase !== 'over') return;
+    cardUrl = URL.createObjectURL(blob);
+    cardFile = new File([blob], 'lafda-news.png', { type: 'image/png' });
+    newsImg.src = cardUrl;
+    newsImg.alt = `${story.kicker}: ${story.headline}. ${story.sub}`;
+    newsImg.hidden = false;
+    downloadBtn.href = cardUrl;
+    downloadBtn.hidden = false;
+    shareBtn.hidden = !(navigator.canShare && navigator.canShare({ files: [cardFile] }));
+  }
+
+  shareBtn.addEventListener('click', () => {
+    if (!cardFile) return;
+    navigator.share({ files: [cardFile], title: 'Lafda!', text: newsImg.alt }).catch(() => {
+      /* user cancelled the share sheet */
+    });
+  });
 
   let shownPhase = '';
 
@@ -57,12 +110,14 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
       }
       if (m.phase === shownPhase) return;
       shownPhase = m.phase;
+      if (m.phase !== 'over') clearCard();
       title.hidden = m.phase !== 'title';
       over.hidden = m.phase !== 'over';
       if (m.phase === 'over' && m.result) {
-        const won = m.result.winner === 'A';
-        heading.textContent = won ? 'TERI GANG JEETI!' : 'PIT GAYE!';
-        sub.textContent = won ? 'Unki gang ghar bhaag gayi.' : 'Agli baar bhaiyon ko jaldi bulana.';
+        const text = resultText(m);
+        heading.textContent = text.heading;
+        sub.textContent = text.sub;
+        void showCard(m);
         rematchBtn.focus();
       }
     },

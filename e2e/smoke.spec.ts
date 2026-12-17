@@ -22,7 +22,11 @@ test('intro plays, the fight starts and an ending is reached', async ({ page }) 
 
   await expect.poll(() => phase(page), { timeout: 10_000 }).toBe('fight');
   await expect.poll(() => phase(page), { timeout: 40_000 }).toBe('over');
-  await expect(page.locator('#result-heading')).toHaveText(/JEETI|PIT GAYE/);
+  await expect(page.locator('#result-heading')).toHaveText(/JEETI|PIT GAYE|MUMMY|POLICE/);
+  // The shareable news card is rendered and downloadable.
+  await expect(page.locator('#news-img')).toBeVisible();
+  await expect(page.locator('#news-img')).toHaveAttribute('alt', /BREAKING NEWS: Shoulder bump over/);
+  await expect(page.locator('#download-btn')).toHaveAttribute('href', /^blob:/);
 
   // Rematch starts a fresh intro, and the intro is now skippable.
   await page.getByRole('button', { name: /Rematch/ }).click();
@@ -50,4 +54,14 @@ test('player can throw and call a bhai with keyboard or touch', async ({ page, i
   }
   await expect.poll(() => page.evaluate(() => window.__lafda.stats.bhaisCalledA)).toBe(1);
   await expect.poll(() => page.evaluate(() => window.__lafda.stats.topWeapon)).toBeGreaterThanOrEqual(0);
+});
+
+test('runs with reduced motion preferred', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?autoplay&speed=8&seed=46');
+  await page.getByRole('button', { name: 'Start lafda' }).click();
+  await expect.poll(() => phase(page), { timeout: 40_000 }).toBe('over');
+  expect(errors).toEqual([]);
 });

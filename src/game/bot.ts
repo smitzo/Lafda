@@ -1,6 +1,7 @@
 import { callBhai, canCallBhai } from './bhai';
 import { FIGHTER } from './constants';
 import { enemySide, nearestEnemy, sideFighters } from './fighters';
+import { blockedByAlly } from './spacing';
 import type { Fighter, FighterInput, Match, SideId, WeaponId } from './types';
 import { unlockedWeapons } from './weapons';
 
@@ -40,7 +41,13 @@ export function botInput(m: Match, f: Fighter, dt: number, tuning: BotTuning = B
       const dx = target.x - f.x;
       const dist = Math.abs(dx);
       const dir = dx >= 0 ? 1 : -1;
-      if (dist > 110 && f.throwCd <= 0 && m.rng.chance(tuning.throwChance)) {
+      const backRow = blockedByAlly(m, f, target);
+      if (backRow) {
+        // A teammate is already up front: hold back and throw instead of piling in.
+        f.ai.move = 0;
+        f.ai.punch = false;
+        if (f.throwCd <= 0 && m.rng.chance(Math.min(0.9, tuning.throwChance * 1.5))) f.ai.throw = chooseWeapon(m, f, tuning);
+      } else if (dist > 110 && f.throwCd <= 0 && m.rng.chance(tuning.throwChance)) {
         f.ai.move = 0;
         f.ai.punch = false;
         f.ai.throw = chooseWeapon(m, f, tuning);
