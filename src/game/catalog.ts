@@ -20,8 +20,21 @@ MODES.register(
   new GameMode({ id: 'gang', label: 'Gang', blurb: '2 vs 2, bot dost tere saath', perSide: 2, controllers: { A: 'human', B: 'bot' }, extras: true, pvp: false }),
 );
 
-STAGES.register(new Stage({ id: 'gully', name: 'Gully', edition: 'street' }));
-
+/**
+ * Edition metadata is tiny and always known (for routes and the home screen). Each edition's stages,
+ * art and characters live in src/editions/<id> and load lazily, except Street, the default.
+ */
 EDITIONS.register(
   new Edition({ id: 'street', title: 'Street Lafda', tagline: 'Kandha takraya. Ab toh lafda hoga.', route: '/street', stages: ['gully'], characters: ['gully'] }),
 );
+EDITIONS.register(
+  new Edition({ id: 'space', title: 'Space Lafda', tagline: 'Zero gravity, full gussa.', route: '/space', stages: ['orbit'], characters: ['gully'] }),
+);
+
+/** Registers a stage once, so an edition bundle can be loaded more than once safely. */
+export function registerStage(stage: Stage): void {
+  if (!STAGES.has(stage.id)) STAGES.register(stage);
+}
+
+// Street is the default edition: its rules ship in the core bundle.
+registerStage(new Stage({ id: 'gully', name: 'Gully', edition: 'street' }));

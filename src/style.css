@@ -693,3 +693,53 @@ button.pick-card:focus-visible {
     font-size: 20px;
   }
 }
+
+/* Chips: small toggle links/buttons (editions, modes). */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.chip {
+  font-family: var(--display);
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  padding: 6px 12px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.chip.on,
+.chip[aria-pressed='true'] {
+  background: var(--yellow);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.chip:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+
+/* "New version" toast, shown only between matches. */
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  font-weight: 800;
+  background: var(--teal);
+  border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  z-index: 6;
+}

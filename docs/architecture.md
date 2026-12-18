@@ -40,6 +40,25 @@ serialisable data stepped by systems at a fixed 60 Hz with a seeded RNG.
 Behaviour and content live in classes; state stays data so that replays,
 tests and future online play (sending or rolling back state) stay simple.
 
+## Editions, routes and loading
+
+- Routes: `/` opens the edition played last; each edition has its own path
+  (`/street`, `/space`). `app/router.ts` uses the History API, so links switch
+  editions without a reload. Hosts must serve `index.html` for unknown paths
+  (`public/_redirects`).
+- Each edition lives in `src/editions/<id>/` (stages, art, later characters)
+  and is a separate lazy chunk (`editions/loaders.ts`). Street is the default
+  and ships in the core bundle. Edition links prefetch on hover or focus.
+- `tools/service-worker-plugin.ts` writes `dist/sw.js` at build time with the
+  real hashed file names. The app shell is precached, navigations are served
+  from the cache first (instant start, offline play), and `/assets/*` is
+  cache-first because hashed names never change content. A new version waits
+  and is offered only on the home or results screen, never mid-fight.
+- `public/_headers` marks `/assets/*` immutable for a year, and `sw.js` and
+  `index.html` as no-cache.
+- `scripts/check-budget.mjs` runs after every build: the core JS and CSS must
+  stay under 150 KB gzipped (now ~33 KB), and each lazy edition under 60 KB.
+
 ## Game modules
 
 | Module | Owns |

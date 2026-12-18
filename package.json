@@ -6,7 +6,7 @@
   "description": "Lafda: a shoulder bump escalates into a cartoon street war. Browser game.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/check-budget.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",

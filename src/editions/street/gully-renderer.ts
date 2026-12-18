@@ -1,6 +1,6 @@
 import { GROUND_Y, PALETTE, WORLD_H, WORLD_W } from '../../game/constants';
 import { createRng } from '../../game/rng';
-import { StageRenderer, STAGE_RENDERERS } from './stage-renderer';
+import { StageRenderer } from '../../render/stages/stage-renderer';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -16,7 +16,6 @@ export class GullyRenderer extends StageRenderer {
   }
 }
 
-STAGE_RENDERERS.register(new GullyRenderer());
 
 export function paintGully(ctx: Ctx): void {
   const rng = createRng(7);

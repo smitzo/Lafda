@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#FFD23F" />
     <meta name="description" content="Lafda: a shoulder bump escalates into a cartoon street war." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <title>Lafda</title>
   </head>
   <body>
@@ -16,6 +18,7 @@
         <p class="tagline">Kandha takraya. Ab toh lafda hoga.</p>
         <button id="start-btn" class="btn btn-primary btn-play" type="button" aria-label="Start lafda">KHELO ▶</button>
         <p id="home-badge" class="badge"></p>
+        <nav id="edition-nav" class="chips" aria-label="Editions"></nav>
         <p class="hint kbd-hint">A D move · J punch · K throw (hold to set range) · Shift or double-tap to dodge · L weapon · B bhai · E bulao</p>
         <p class="hint rotate-hint">Phone ghuma ke khelo: landscape mein bada lafda.</p>
       </section>
@@ -78,6 +81,10 @@
           </div>
         </div>
       </section>
+
+      <div id="update-toast" class="toast" role="status" hidden>
+        Naya version aaya hai! <button class="btn btn-small" type="button">Refresh</button>
+      </div>
 
       <div id="touch-controls" aria-hidden="true">
         <div class="pad left">

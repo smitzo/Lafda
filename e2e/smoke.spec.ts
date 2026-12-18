@@ -1,10 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-declare global {
-  interface Window {
-    __lafda: { phase: string; result: { winner: string } | null; introLines: string[]; stats: { bhaisCalledA: number; topWeapon: number; projectiles: number; playerThrows: number; hero: { state: string; charge: number; dodgeCd: number } } };
-  }
-}
 
 const phase = (page: Page): Promise<string> => page.evaluate(() => window.__lafda.phase);
 

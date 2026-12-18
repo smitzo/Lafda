@@ -1,0 +1,12 @@
+{
+  "name": "Lafda!",
+  "short_name": "Lafda",
+  "description": "A shoulder bump escalates into a cartoon street war.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1A1A1A",
+  "theme_color": "#FFD23F",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -12,6 +12,17 @@ type Ctx = CanvasRenderingContext2D;
 const LABEL: Record<SideId, string> = { A: 'TERI GANG', B: 'UNKI GANG' };
 const BAR_W = 340;
 
+/** HUD label: ink text with a paper halo, readable on any stage (bright gully or dark space). */
+function label(ctx: Ctx, text: string, x: number, y: number): void {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = PALETTE.paper;
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  ctx.fillText(text, x, y);
+}
+
 function barX(side: SideId): number {
   return side === 'A' ? 24 : WORLD_W - 24 - BAR_W;
 }
@@ -29,7 +40,7 @@ function healthBar(ctx: Ctx, m: Match, side: SideId): void {
   ctx.fillStyle = PALETTE.ink;
   ctx.textBaseline = 'bottom';
   ctx.textAlign = side === 'A' ? 'left' : 'right';
-  ctx.fillText(LABEL[side], side === 'A' ? x : x + BAR_W, y - 3);
+  label(ctx, LABEL[side], side === 'A' ? x : x + BAR_W, y - 3);
 }
 
 /** Anger meter with a notch and icon at every weapon unlock. */
@@ -64,7 +75,7 @@ function bhaiPips(ctx: Ctx, m: Match, side: SideId): void {
   ctx.fillStyle = PALETTE.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('BHAI', startX, y + 7);
+  label(ctx, 'BHAI', startX, y + 7);
   for (let i = 0; i < BHAI.max; i++) {
     ctx.fillStyle = i < left ? (m.sides[side].bhaiCd > 0 ? PALETTE.paper : PALETTE.red) : 'rgba(26,26,26,0.2)';
     ctx.fillRect(startX + 42 + i * 20, y, 14, 14);
@@ -89,8 +100,9 @@ function helperStatus(ctx: Ctx, m: Match): void {
     const text = `E: ${name} ${status}`;
     brutalBox(ctx, x - 6, 124, ctx.measureText(text).width + 12, 20, PALETTE.yellow, 2);
   }
-  ctx.fillStyle = ready ? PALETTE.ink : 'rgba(26,26,26,0.6)';
-  ctx.fillText(`E: ${name} ${status}`, x, 134);
+  ctx.fillStyle = PALETTE.ink;
+  if (ready) ctx.fillText(`E: ${name} ${status}`, x, 134);
+  else label(ctx, `E: ${name} ${status}`, x, 134);
 }
 
 export function drawHud(ctx: Ctx, m: Match): void {
@@ -104,7 +116,7 @@ export function drawHud(ctx: Ctx, m: Match): void {
   ctx.font = `16px ${DISPLAY_FONT}`;
   ctx.fillStyle = PALETTE.ink;
   ctx.textAlign = 'left';
-  ctx.fillText(`THROW: ${w.label.toUpperCase()}`, barX('A') + 120, 111);
+  label(ctx, `THROW: ${w.label.toUpperCase()}`, barX('A') + 120, 111);
   helperStatus(ctx, m);
   if (m.sides.A.anger >= 100 && m.phase === 'fight') {
     comicText(ctx, 'NUKE READY!', WORLD_W / 2, 100, 26 + Math.sin(m.time * 8) * 2, PALETTE.yellow, PALETTE.red);

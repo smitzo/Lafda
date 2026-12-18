@@ -1,0 +1,2 @@
+# Single-page app: every route (/street, /space, ...) serves the same shell.
+/*  /index.html  200

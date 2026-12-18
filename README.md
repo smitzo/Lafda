@@ -12,7 +12,7 @@ Canvas 2D + TypeScript + Vite. No game engine, no image assets.
 ```bash
 npm ci
 npm run dev        # http://localhost:5173
-npm run build      # production build in dist/
+npm run build      # production build in dist/ (fails if the bundle budget is exceeded)
 npm run preview    # serve the build
 ```
 
@@ -70,6 +70,13 @@ browser (localStorage).
 Cheat codes summon an exact helper at its normal cost, whether or not it is
 unlocked yet, if you know the code: `dogesh`, `saanp`, `mummy`/`mom`,
 `papa`/`dad`, `momdad`, `tanashah`/`kimjong`.
+
+## Editions and routes
+
+`/street` (default) and `/space` are editions; `/` opens the one you played
+last. The production build works offline after the first visit (service
+worker). Deploy `dist/` as a single-page app: unknown paths must serve
+`index.html` (`dist/_redirects` does this on hosts that read it).
 
 ## URL options
 

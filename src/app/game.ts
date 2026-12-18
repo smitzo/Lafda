@@ -1,13 +1,17 @@
+import { EDITIONS } from '../game/catalog';
 import { GAME_SPEED, STEP } from '../game/constants';
+import { loadEdition } from '../editions/loaders';
 import { tryCheat } from '../game/helpers';
-import { chooseStyle, createMatch, setPlayerStyle, startIntro, stepMatch } from '../game/match';
+import { chooseStyle, createMatch, DEFAULT_SETUP, setPlayerStyle, startIntro, stepMatch } from '../game/match';
 import { armedWith } from '../game/moves';
 import type { Match, MatchSetup, Style } from '../game/types';
 import { Input } from '../input';
 import { renderMatch } from '../render/scene';
 import { fitCanvas } from '../render/view';
 import { homeBadge, preparePool, recordMatch } from '../ui/profile';
+import { EditionNav } from '../ui/editions';
 import { bindScreens, lastStyle, rememberStyle, type Screens } from '../ui/screens';
+import type { Router } from './router';
 import { store } from './store';
 
 const SEEN_INTRO_KEY = 'lafda.seenIntro';
@@ -45,6 +49,11 @@ export class LafdaApp {
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private readonly xpBox = document.querySelector<HTMLElement>('#xp-box') as HTMLElement;
   private readonly badge = document.querySelector<HTMLElement>('#home-badge') as HTMLElement;
+  private readonly editionNav: EditionNav;
+  /** Edition being played; its bundle is loaded before a match uses its stage. */
+  private edition = 'street';
+  /** Resolves once the current edition's bundle has loaded. */
+  private ready: Promise<unknown> = Promise.resolve();
   private paused = false;
   private lastPhase: Match['phase'];
   private acc = 0;
@@ -53,7 +62,7 @@ export class LafdaApp {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly opts: AppOptions,
-    private setup: () => MatchSetup,
+    private readonly router: Router,
   ) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas not supported');
@@ -62,8 +71,8 @@ export class LafdaApp {
     this.match = this.newMatch();
     this.lastPhase = this.match.phase;
     this.screens = bindScreens({
-      onStart: () => this.begin(this.match),
-      onRematch: () => this.begin(this.newMatch()),
+      onStart: () => void this.ready.then(() => this.begin(this.match)),
+      onRematch: () => void this.ready.then(() => this.begin(this.newMatch())),
       onSkip: () => this.input.tap('skip'),
       onPause: () => this.togglePause(),
       onStyle: (style) => this.pickStyle(style),
@@ -74,6 +83,25 @@ export class LafdaApp {
       },
     });
     homeBadge(this.badge);
+    this.editionNav = new EditionNav(document.querySelector('#edition-nav') as HTMLElement, router);
+    router.onChange((r) => this.useEdition(r.edition));
+    this.useEdition(router.current().edition);
+  }
+
+  /** Switches edition: loads its bundle, then (on the home screen) swaps in a match on its stage. */
+  useEdition(id: string): void {
+    const edition = EDITIONS.get(id);
+    this.editionNav.show(id);
+    document.title = id === 'street' ? 'Lafda' : `${edition.title} · Lafda`;
+    this.ready = loadEdition(id).then(() => {
+      if (this.edition === id) return;
+      this.edition = id;
+      if (this.match.phase === 'title') this.match = this.newMatch();
+    });
+  }
+
+  private setup(): MatchSetup {
+    return { ...DEFAULT_SETUP, stage: EDITIONS.get(this.edition).defaultStage() };
   }
 
   run(): void {
@@ -87,6 +115,7 @@ export class LafdaApp {
   /** Bots pick their own style; a human is asked after the intro (autoplay keeps the last style). */
   private begin(m: Match): void {
     this.match = m;
+    this.router.remember(this.edition);
     m.askStyle = !this.opts.autoplay;
     preparePool(m, this.opts.unlockAll);
     if (this.opts.autoplay) setPlayerStyle(m, lastStyle());
@@ -99,6 +128,11 @@ export class LafdaApp {
     chooseStyle(this.match, style);
     // The key that answered must not also punch or start a throw.
     this.input.releaseAll();
+  }
+
+  /** True on the home and results screens, when an update may reload the page. */
+  betweenMatches(): boolean {
+    return this.match.phase === 'title' || this.match.phase === 'over';
   }
 
   private canPause(): boolean {
