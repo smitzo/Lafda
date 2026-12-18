@@ -1,7 +1,7 @@
 import { addAnger, ANGER } from './anger';
 import { FIGHTER, GROUND_Y, PALETTE } from './constants';
 import { spawnDust, spawnHitWord, spawnStars, spawnText } from './effects';
-import { enemySide, isActive } from './fighters';
+import { characterOf, enemySide, isActive } from './fighters';
 import { armedWith, MELEE, STYLES } from './moves';
 import type { Fighter, Match, MeleeId, SideId } from './types';
 
@@ -91,7 +91,7 @@ export function resolveMelee(m: Match, f: Fighter, id: MeleeId): boolean {
   if (!target) return false;
   const armed = armedWith(m, f);
   const base = id === 'punch' ? move.damage * STYLES[f.style].punchScale : move.damage;
-  applyHit(m, target, base + (armed?.bonus ?? 0), f.facing, {
+  applyHit(m, target, (base + (armed?.bonus ?? 0)) * characterOf(f).stats.powerScale, f.facing, {
     knockback: move.knockback,
     shake: move.shake,
     word: armed?.word ?? move.word ?? true,

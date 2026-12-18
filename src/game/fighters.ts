@@ -1,4 +1,6 @@
+import { CHARACTERS, GULLY } from './catalog';
 import { FIGHTER } from './constants';
+import type { Character } from './content/character';
 import { makeLook } from './look';
 import { STYLES } from './moves';
 import type { Rng } from './rng';
@@ -9,15 +11,19 @@ export interface FighterOptions {
   maxHp?: number;
   style?: Style;
   build?: Build;
+  /** Who this fighter is; defaults to an ordinary gully fighter. */
+  character?: Character;
 }
 
 export function createFighter(id: number, side: SideId, name: string, rng: Rng, opts: FighterOptions = {}): Fighter {
-  const maxHp = Math.round((opts.maxHp ?? FIGHTER.maxHp) * STYLES[opts.style ?? 'brawler'].hpScale);
+  const character = opts.character ?? GULLY;
+  const maxHp = Math.round((opts.maxHp ?? FIGHTER.maxHp) * STYLES[opts.style ?? 'brawler'].hpScale * character.stats.hpScale);
   return {
     id,
     side,
     name,
-    look: makeLook(rng, side, opts.build),
+    characterId: character.id,
+    look: opts.character ? character.look(rng, side) : makeLook(rng, side, opts.build),
     x: opts.x ?? 0,
     depth: 0,
     vx: 0,
@@ -80,3 +86,6 @@ export function sideHealth(m: Match, side: SideId): { hp: number; max: number } 
   }
   return { hp, max };
 }
+
+/** The character a fighter plays (stats, name, later its moves). */
+export const characterOf = (f: Fighter): Character => CHARACTERS.find(f.characterId) ?? GULLY;

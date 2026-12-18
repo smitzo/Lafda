@@ -37,6 +37,8 @@ export interface Fighter {
   id: number;
   side: SideId;
   name: string;
+  /** Registry id of the character played (see game/catalog.ts). */
+  characterId: string;
   look: Look;
   x: number;
   /** Drawing lane offset in px; purely visual, hits ignore it. */
@@ -206,8 +208,16 @@ export interface MatchStats {
   helpersA: number;
 }
 
+/** What to play: mode, stage and who fills each gang's slots (character ids; missing slots are gully fighters). */
+export interface MatchSetup {
+  mode: string;
+  stage: string;
+  roster: Record<SideId, string[]>;
+}
+
 export interface Match {
   seed: number;
+  setup: MatchSetup;
   rng: Rng;
   phase: Phase;
   time: number;

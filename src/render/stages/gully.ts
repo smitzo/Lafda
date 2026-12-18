@@ -1,27 +1,24 @@
-import { GROUND_Y, PALETTE, WORLD_H, WORLD_W } from '../game/constants';
-import { createRng } from '../game/rng';
+import { GROUND_Y, PALETTE, WORLD_H, WORLD_W } from '../../game/constants';
+import { createRng } from '../../game/rng';
+import { StageRenderer, STAGE_RENDERERS } from './stage-renderer';
 
 type Ctx = CanvasRenderingContext2D;
 
-let cache: { canvas: HTMLCanvasElement; scale: number } | null = null;
+/** The original gully: yellow halftone sky, painted buildings, wires, a chai tapri and the road. */
+export class GullyRenderer extends StageRenderer {
+  readonly id = 'gully';
+  readonly sky = PALETTE.yellow;
+  readonly floor = '#9A8C98';
+  readonly horizonY = GROUND_Y - 40;
 
-/** Draws the gully backdrop, cached per render scale because it never changes. */
-export function drawBackground(ctx: Ctx, scale: number): void {
-  if (!cache || cache.scale !== scale) {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.ceil(WORLD_W * scale);
-    canvas.height = Math.ceil(WORLD_H * scale);
-    const c = canvas.getContext('2d');
-    if (c) {
-      c.scale(scale, scale);
-      paintGully(c);
-    }
-    cache = { canvas, scale };
+  protected paint(ctx: Ctx): void {
+    paintGully(ctx);
   }
-  ctx.drawImage(cache.canvas, 0, 0, WORLD_W, WORLD_H);
 }
 
-function paintGully(ctx: Ctx): void {
+STAGE_RENDERERS.register(new GullyRenderer());
+
+export function paintGully(ctx: Ctx): void {
   const rng = createRng(7);
   // Sky with halftone dots.
   ctx.fillStyle = PALETTE.yellow;

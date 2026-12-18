@@ -1,6 +1,7 @@
 import { GROUND_Y, PALETTE } from '../game/constants';
 import type { Match } from '../game/types';
-import { drawBackground } from './background';
+import { STAGE_RENDERERS } from './stages/stage-renderer';
+import './stages/gully';
 import { armedWith } from '../game/moves';
 import { drawAimPreview } from './aim';
 import { drawIncoming, drawNukeCutscene } from './cutscene';
@@ -13,8 +14,6 @@ import { drawEventNpc, drawSiren } from './npc';
 import { drawVehicle, drawWeapon } from './props';
 import type { View } from './view';
 
-const ROAD = '#9A8C98';
-
 export interface RenderOptions {
   reducedMotion: boolean;
 }
@@ -22,11 +21,12 @@ export interface RenderOptions {
 /** Renders one frame. Pure read of the match state. */
 export function renderMatch(ctx: CanvasRenderingContext2D, m: Match, view: View, opts: RenderOptions): void {
   // Extend sky and road into the letterbox so odd aspect ratios still feel like the street.
+  const stage = STAGE_RENDERERS.get(m.setup.stage);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const roadTop = view.offsetY + (GROUND_Y - 40) * view.scale;
-  ctx.fillStyle = PALETTE.yellow;
+  const roadTop = view.offsetY + stage.horizonY * view.scale;
+  ctx.fillStyle = stage.sky;
   ctx.fillRect(0, 0, view.width, roadTop);
-  ctx.fillStyle = ROAD;
+  ctx.fillStyle = stage.floor;
   ctx.fillRect(0, roadTop, view.width, view.height - roadTop);
 
   const shake = opts.reducedMotion ? 0 : m.shake;
@@ -41,7 +41,7 @@ export function renderMatch(ctx: CanvasRenderingContext2D, m: Match, view: View,
     ctx.scale(z.zoom, z.zoom);
     ctx.translate(-z.cx, -z.cy);
   }
-  drawBackground(ctx, view.scale);
+  stage.draw(ctx, view.scale);
   drawIncoming(ctx, m.projectiles, m.time);
   const ordered = [...m.fighters].sort((p, q) => p.depth - q.depth);
   for (const f of ordered) {

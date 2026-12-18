@@ -1,7 +1,8 @@
 import { createSide, tickAnger } from './anger';
 import { callBhai, tickBhaiCooldowns } from './bhai';
 import { sideAi } from './bot';
-import { NAMES_A, NAMES_B, STEP } from './constants';
+import { CHARACTERS, GULLY, MODES, STAGES } from './catalog';
+import { STEP } from './constants';
 import { updateEffects } from './effects';
 import { ensureControl, inputFor, KO_END_DELAY, knockoutWinner, lastKoAge, updateFighter } from './fight';
 import { createFighter } from './fighters';
@@ -12,7 +13,7 @@ import { updateCutscene, updateProjectiles } from './projectiles';
 import { separate } from './spacing';
 import { createRng } from './rng';
 import { applyStyle } from './moves';
-import type { Match, PlayerInput, SideId, Style, Phase } from './types';
+import type { Match, MatchSetup, PlayerInput, Style, Phase } from './types';
 import { cycleWeapon } from './weapons';
 
 export interface MatchOptions {
@@ -20,10 +21,16 @@ export interface MatchOptions {
   autoplay?: boolean;
 }
 
-export function createMatch(seed: number): Match {
+/** The classic setup: 2 vs 2 gully fighters in the street. */
+export const DEFAULT_SETUP: MatchSetup = { mode: 'gang', stage: 'gully', roster: { A: [], B: [] } };
+
+export function createMatch(seed: number, setup: MatchSetup = DEFAULT_SETUP): Match {
   const rng = createRng(seed);
+  const mode = MODES.get(setup.mode);
+  STAGES.get(setup.stage);
   const m: Match = {
     seed,
+    setup,
     rng,
     phase: 'title',
     time: 0,
@@ -46,12 +53,13 @@ export function createMatch(seed: number): Match {
     stats: { topWeapon: -1, nukes: 0, helpers: [], playerThrows: 0, helpersA: 0 },
     nextId: 1,
   };
-  const names: Record<SideId, readonly string[]> = { A: NAMES_A, B: NAMES_B };
   for (const side of ['A', 'B'] as const) {
-    const pool = [...names[side]];
-    for (let i = 0; i < 2; i++) {
-      const name = pool.splice(rng.int(0, pool.length - 1), 1)[0];
-      m.fighters.push(createFighter(m.nextId++, side, name, rng));
+    const taken: string[] = [];
+    for (let i = 0; i < mode.perSide; i++) {
+      const character = CHARACTERS.find(setup.roster[side][i]) ?? GULLY;
+      const name = character.fighterName(rng, side, taken);
+      taken.push(name);
+      m.fighters.push(createFighter(m.nextId++, side, name, rng, { character }));
     }
   }
   m.controlledId = m.fighters[0].id;

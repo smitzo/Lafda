@@ -2,7 +2,7 @@ import { updateArrival } from './bhai';
 import { ALLY_TUNING, BOT_TUNING, botInput } from './bot';
 import { resolveMelee, updateKo } from './combat';
 import { ARENA_MAX, ARENA_MIN, FIGHTER } from './constants';
-import { enemySide, isActive, isAlive, nearestEnemy, sideFighters } from './fighters';
+import { characterOf, enemySide, isActive, isAlive, nearestEnemy, sideFighters } from './fighters';
 import { aimLanding, chargeDamage, idealPower } from './aim';
 import { launch } from './projectiles';
 import { SPACING } from './spacing';
@@ -143,7 +143,7 @@ export function updateFighter(m: Match, f: Fighter, input: FighterInput, dt: num
   } else if (f.state === 'throw') {
     if (f.throwPending && f.stateT >= FIGHTER.throwReleaseAt) {
       const landX = aimLanding(f.x, f.facing, target ? target.x : null, f.throwPower);
-      launch(m, f, f.throwPending, landX, chargeDamage(f.throwPower));
+      launch(m, f, f.throwPending, landX, chargeDamage(f.throwPower) * characterOf(f).stats.powerScale);
       f.throwPending = null;
     }
     if (f.stateT >= FIGHTER.throwDuration) f.state = 'idle';
@@ -156,7 +156,7 @@ export function updateFighter(m: Match, f: Fighter, input: FighterInput, dt: num
   }
 
   if (move !== 0) f.walkPhase += dt * (f.charge !== null ? 7 : 12);
-  f.x += (move * FIGHTER.speed * style.speedScale * (f.charge !== null ? 0.45 : 1) + f.vx) * dt;
+  f.x += (move * FIGHTER.speed * style.speedScale * characterOf(f).stats.speedScale * (f.charge !== null ? 0.45 : 1) + f.vx) * dt;
   f.vx *= Math.exp(-9 * dt);
   f.x = Math.min(ARENA_MAX, Math.max(ARENA_MIN, f.x));
 }

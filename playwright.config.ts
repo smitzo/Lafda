@@ -7,7 +7,7 @@ export default defineConfig({
   timeout: 60_000,
   use: { baseURL: `http://localhost:${PORT}` },
   webServer: {
-    command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
+    command: `npx vite build && npx vite preview --port ${PORT} --strictPort --mode e2e`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
   },

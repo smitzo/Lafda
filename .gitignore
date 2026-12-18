@@ -10,3 +10,6 @@ screenshots/
 !.env.example
 # Local planning (never commit)
 openspec/
+
+# Shared agent handoff (local)
+AGENT_CONTEXT.md

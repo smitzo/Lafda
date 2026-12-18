@@ -6,6 +6,7 @@ character, weapon and vehicle is drawn in code.
 ## Layers
 
 ```text
+src/app/     LafdaApp: owns the current match, fixed-step loop, input, screens, drawing.
 src/game/    rules: pure TypeScript, no DOM. Seeded, fixed-step, unit-tested.
 src/render/  drawing: reads a Match and paints one frame. Never mutates state.
 src/ui/      DOM overlays (title, skip, results, touch buttons) and focus.
@@ -13,8 +14,31 @@ src/input.ts keyboard + touch -> PlayerInput (held buttons and one-shot taps).
 src/main.ts  wiring: requestAnimationFrame loop, fixed-step accumulator.
 ```
 
-Dependencies point one way: `main -> ui/render/input -> game`. `game` imports
+Dependencies point one way: `main -> app -> ui/render/input -> game`. `game` imports
 nothing from the other layers, which is what makes it testable in Node.
+
+## Content model: classes plus registries
+
+Content is object-oriented and registered by id, so adding something is one new
+class or instance plus one `register` call; nothing switches on ids.
+
+| Class | Registry | Owns |
+|---|---|---|
+| `Character` (`game/content/character.ts`) | `CHARACTERS` | Name, tier (regular/hero), price, stats (hp/speed/power scale), fixed look parts |
+| `Stage` (`game/content/stage.ts`) | `STAGES` | Arena rules for a place to fight |
+| `StageRenderer` (`render/stages/`) | `STAGE_RENDERERS` | How a stage looks; the base class caches the backdrop per scale |
+| `GameMode` (`game/content/mode.ts`) | `MODES` | Fighters per side, who controls each side (human/bot), extras, PvP |
+| `Edition` (`game/content/edition.ts`) | `EDITIONS` | A themed bundle (Street, Space, seasonal): route, stages, characters |
+
+`Registry<T>` (`game/registry.ts`) is the shared container. Built-in content is
+registered in `game/catalog.ts`. A match is created from a `MatchSetup`
+(mode, stage, roster of character ids per side); slots without a pick are
+ordinary gully fighters.
+
+The simulation state (`Match`, `Fighter`, ...) deliberately stays plain,
+serialisable data stepped by systems at a fixed 60 Hz with a seeded RNG.
+Behaviour and content live in classes; state stays data so that replays,
+tests and future online play (sending or rolling back state) stay simple.
 
 ## Game modules
 
