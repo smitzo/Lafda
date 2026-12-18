@@ -1,4 +1,4 @@
-import { EDITIONS } from '../game/catalog';
+import { EDITIONS, MODES } from '../game/catalog';
 import { GAME_SPEED, STEP } from '../game/constants';
 import { loadEdition } from '../editions/loaders';
 import { tryCheat } from '../game/helpers';
@@ -10,11 +10,14 @@ import { renderMatch } from '../render/scene';
 import { fitCanvas } from '../render/view';
 import { homeBadge, preparePool, recordMatch } from '../ui/profile';
 import { EditionNav } from '../ui/editions';
+import { ModeChips } from '../ui/modes';
 import { bindScreens, lastStyle, rememberStyle, type Screens } from '../ui/screens';
 import type { Router } from './router';
 import { store } from './store';
 
 const SEEN_INTRO_KEY = 'lafda.seenIntro';
+const MODE_KEY = 'lafda.mode';
+const DEFAULT_MODE = 'akela';
 
 /** Options read from the URL (testing and clip recording). */
 export interface AppOptions {
@@ -50,6 +53,9 @@ export class LafdaApp {
   private readonly xpBox = document.querySelector<HTMLElement>('#xp-box') as HTMLElement;
   private readonly badge = document.querySelector<HTMLElement>('#home-badge') as HTMLElement;
   private readonly editionNav: EditionNav;
+  private readonly modeChips: ModeChips;
+  /** Mode KHELO starts: the one played last, Akela the first time. */
+  private mode = MODES.find(store.get(MODE_KEY))?.id ?? DEFAULT_MODE;
   /** Edition being played; its bundle is loaded before a match uses its stage. */
   private edition = 'street';
   /** Resolves once the current edition's bundle has loaded. */
@@ -67,7 +73,7 @@ export class LafdaApp {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas not supported');
     this.ctx = ctx;
-    this.input = new Input(window, document.querySelector('#touch-controls'));
+    this.input = new Input(window, [document.querySelector('#touch-controls'), document.querySelector('#touch-duo')]);
     this.match = this.newMatch();
     this.lastPhase = this.match.phase;
     this.screens = bindScreens({
@@ -84,6 +90,8 @@ export class LafdaApp {
     });
     homeBadge(this.badge);
     this.editionNav = new EditionNav(document.querySelector('#edition-nav') as HTMLElement, router);
+    this.modeChips = new ModeChips(document.querySelector('#mode-chips') as HTMLElement, (id) => this.useMode(id));
+    this.modeChips.show(this.mode);
     router.onChange((r) => this.useEdition(r.edition));
     this.useEdition(router.current().edition);
   }
@@ -100,8 +108,16 @@ export class LafdaApp {
     });
   }
 
+  /** Picks the mode KHELO will start; the home scene shows it right away. */
+  useMode(id: string): void {
+    this.mode = MODES.get(id).id;
+    store.set(MODE_KEY, this.mode);
+    this.modeChips.show(this.mode);
+    if (this.match.phase === 'title') this.match = this.newMatch();
+  }
+
   private setup(): MatchSetup {
-    return { ...DEFAULT_SETUP, stage: EDITIONS.get(this.edition).defaultStage() };
+    return { ...DEFAULT_SETUP, mode: this.mode, stage: EDITIONS.get(this.edition).defaultStage() };
   }
 
   run(): void {
@@ -116,7 +132,10 @@ export class LafdaApp {
   private begin(m: Match): void {
     this.match = m;
     this.router.remember(this.edition);
-    m.askStyle = !this.opts.autoplay;
+    const duo = MODES.get(m.setup.mode).humans() === 2;
+    this.input.twoPlayer = duo;
+    // Two players skip the style question: both start hand to hand, straight into the fight.
+    m.askStyle = !this.opts.autoplay && !duo;
     preparePool(m, this.opts.unlockAll);
     if (this.opts.autoplay) setPlayerStyle(m, lastStyle());
     startIntro(m);
@@ -174,7 +193,8 @@ export class LafdaApp {
       }
       // Skipping is only offered after the intro has been seen once.
       if (!this.seenIntro()) playerInput.skip = false;
-      stepMatch(this.match, playerInput, { autoplay: this.opts.autoplay });
+      const input2 = this.input.twoPlayer ? input.read(2) : undefined;
+      stepMatch(this.match, playerInput, { autoplay: this.opts.autoplay, input2 });
       this.acc -= STEP;
       steps++;
     }

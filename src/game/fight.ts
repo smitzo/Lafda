@@ -14,11 +14,12 @@ import { currentWeapon, isUnlocked, weapon } from './weapons';
 export const KO_END_DELAY = 1.3;
 
 /** Picks an input source for every fighter: the player's controlled fighter, otherwise AI. */
-export function inputFor(m: Match, f: Fighter, dt: number, player: PlayerInput, autoplay: boolean): FighterInput {
+export function inputFor(m: Match, f: Fighter, dt: number, player: PlayerInput, autoplay: boolean, player2?: PlayerInput): FighterInput {
   if (f.id === m.controlledId) {
     if (autoplay) return botInput(m, f, dt, BOT_TUNING);
     return playerInput(m, f, player);
   }
+  if (player2 && f.id === m.rivalId) return playerInput(m, f, player2);
   return botInput(m, f, dt, f.side === 'A' ? ALLY_TUNING : BOT_TUNING);
 }
 
@@ -35,7 +36,7 @@ function playerInput(m: Match, f: Fighter, player: PlayerInput): FighterInput {
     const target = nearestEnemy(m, f);
     const power = tapped && target ? idealPower(f.x, target.x) : f.charge;
     f.charge = null;
-    return { ...base, throw: currentWeapon(m.sides.A).id, throwPower: power };
+    return { ...base, throw: currentWeapon(m.sides[f.side]).id, throwPower: power };
   }
   return base;
 }
@@ -161,12 +162,16 @@ export function updateFighter(m: Match, f: Fighter, input: FighterInput, dt: num
   f.x = Math.min(ARENA_MAX, Math.max(ARENA_MIN, f.x));
 }
 
-/** Hands player control to the next standing teammate when the controlled fighter goes down. */
+/** Hands control to the next standing teammate when a person's fighter goes down (both players in Dost). */
 export function ensureControl(m: Match): void {
-  const current = m.fighters.find((f) => f.id === m.controlledId);
-  if (current && isAlive(current) && !current.arrival) return;
-  const next = sideFighters(m, 'A').find(isActive);
-  if (next) m.controlledId = next.id;
+  m.controlledId = nextControlled(m, m.controlledId, 'A');
+  if (m.rivalId !== null) m.rivalId = nextControlled(m, m.rivalId, 'B');
+}
+
+function nextControlled(m: Match, id: number, side: SideId): number {
+  const current = m.fighters.find((f) => f.id === id);
+  if (current && isAlive(current) && !current.arrival) return id;
+  return sideFighters(m, side).find(isActive)?.id ?? id;
 }
 
 /** Returns the winning side once one side has no standing fighters (arriving bhais still count). */

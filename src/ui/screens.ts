@@ -55,6 +55,7 @@ const RESULT_TEXT = {
 export function resultText(m: Match): { heading: string; sub: string } {
   const r = m.result;
   if (!r) return { heading: '', sub: '' };
+  if (r.type === 'ko' && m.rivalId !== null) return { heading: r.winner === 'A' ? 'P1 JEETA!' : 'P2 JEETA!', sub: r.winner === 'A' ? 'P2, rematch maang le.' : 'P1, rematch maang le.' };
   if (r.type === 'ko') return r.winner === 'A' ? RESULT_TEXT.win : RESULT_TEXT.loss;
   return RESULT_TEXT[r.type];
 }
@@ -109,6 +110,7 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
   const heading = el<HTMLElement>('#result-heading');
   const sub = el<HTMLElement>('#result-sub');
   const touch = el<HTMLElement>('#touch-controls');
+  const touchDuo = el<HTMLElement>('#touch-duo');
   const weaponBtn = el<HTMLButtonElement>('#weapon-btn');
   const bhaiBtn = el<HTMLButtonElement>('#bhai-btn');
   const helperBtn = el<HTMLButtonElement>('#helper-btn');
@@ -175,7 +177,9 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
         pauseScreen.hidden = !paused;
         if (paused) resumeBtn.focus();
       }
-      touch.classList.toggle('active', m.phase === 'fight' && !paused);
+      const fighting = m.phase === 'fight' && !paused;
+      touch.classList.toggle('active', fighting && m.rivalId === null);
+      touchDuo.classList.toggle('active', fighting && m.rivalId !== null);
       if (m.phase === 'fight') {
         const label = currentWeapon(m.sides.A).label;
         if (weaponBtn.textContent !== label) weaponBtn.textContent = label;
@@ -185,6 +189,7 @@ export function bindScreens(handlers: ScreenHandlers): Screens {
         bhaiBtn.classList.toggle('cooling', left > 0 && m.sides.A.bhaiCd > 0);
         helperBtn.classList.toggle('cooling', !canCallHelper(m, 'A'));
       }
+      if (m.phase === 'title') title.dataset.mode = m.setup.mode;
       if (m.phase === shownPhase) return;
       shownPhase = m.phase;
       if (m.phase !== 'over') clearCard();

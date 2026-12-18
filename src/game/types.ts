@@ -229,7 +229,10 @@ export interface Match {
   /** White-out strength after a nuke, 0..1. */
   flash: number;
   intro: IntroState;
+  /** Player 1's fighter (side A). */
   controlledId: number;
+  /** Player 2's fighter (side B) when a second person plays on this device; null when B is the AI. */
+  rivalId: number | null;
   shake: number;
   result: MatchResult | null;
   event: MatchEvent | null;

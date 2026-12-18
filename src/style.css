@@ -743,3 +743,156 @@ button.pick-card:focus-visible {
   box-shadow: 5px 5px 0 var(--ink);
   z-index: 6;
 }
+
+/* Home: mode chips carry a one-line explanation. */
+.modes .chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 118px;
+  font-family: var(--display);
+}
+
+.modes .chip b {
+  font-weight: 400;
+  font-size: 20px;
+}
+
+.modes .chip small {
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.duo-hint,
+#title-screen[data-mode='dost'] .solo-hint {
+  display: none;
+}
+
+#title-screen[data-mode='dost'] .duo-hint {
+  display: block;
+}
+
+@media (pointer: coarse) {
+  #title-screen[data-mode='dost'] .duo-hint {
+    display: none;
+  }
+}
+
+@media (max-height: 500px) {
+  .modes .chip {
+    min-width: 96px;
+    padding: 3px 8px;
+  }
+
+  .modes .chip b {
+    font-size: 16px;
+  }
+
+  .modes .chip small {
+    display: none;
+  }
+}
+
+/* Dost on one phone: each player gets a compact pad on their own side. */
+.touch-duo {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 10px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .touch-duo.active {
+    display: flex;
+  }
+}
+
+.duo-pad {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.duo-pad .tbtn {
+  width: 58px;
+  height: 58px;
+  font-size: 14px;
+}
+
+.duo-pad .tbtn.big {
+  width: 58px;
+  height: 58px;
+  font-size: 14px;
+}
+
+.duo-pad.p2 .tbtn {
+  background: #ffd6de;
+}
+
+.duo-pad.p2 .tbtn.big {
+  background: var(--red);
+  color: var(--paper);
+}
+
+@media (max-width: 560px) {
+  .modes {
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .modes .chip {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 5px 4px;
+  }
+
+  .modes .chip small {
+    font-size: 10px;
+  }
+}
+
+/* Mirror image pads: arrows on each player's outer edge, punch nearest the thumb. */
+.duo-pad {
+  grid-template-areas:
+    'left right dodge'
+    'throw punch .';
+}
+
+.duo-pad.p2 {
+  grid-template-areas:
+    'dodge left right'
+    '. punch throw';
+}
+
+.duo-pad [data-key='left'] {
+  grid-area: left;
+}
+
+.duo-pad [data-key='right'] {
+  grid-area: right;
+}
+
+.duo-pad [data-key='dodge'] {
+  grid-area: dodge;
+}
+
+.duo-pad [data-key='throw'] {
+  grid-area: throw;
+}
+
+.duo-pad [data-key='punch'] {
+  grid-area: punch;
+}
+
+.duo-pad.p2 .tbtn.dodge {
+  background: var(--purple);
+  color: var(--paper);
+}

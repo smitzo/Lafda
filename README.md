@@ -25,6 +25,17 @@ npx playwright install chromium  # first time only
 npm run test:e2e                 # desktop + phone smoke tests on the build
 ```
 
+## Modes
+
+KHELO starts the mode you played last (Akela the first time). The chips under it
+switch mode:
+
+- **Akela**: you against one bot.
+- **Gang**: 2 vs 2, a bot fights on your side.
+- **Dost**: 1 vs 1 against a friend on the same device. P1 keeps the keys
+  below; P2 uses ← → to move, `.` punch, `/` throw, ↓ or right Shift to dodge,
+  `'` bhai, `;` helper. On a phone each player gets a pad on their own side.
+
 ## Controls
 
 After the shoulder-bump intro, pick a style (J or K, or tap): **Haath se** (hand-to-hand: tougher, kicks, a stone and then a brick in the fist as anger rises) or **Dimaag se** (stay away: faster, cheaper throws, quicker feet, weaker punches).

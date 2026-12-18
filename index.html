@@ -17,9 +17,11 @@
         <h1 id="title-heading" class="logo">LAFDA!</h1>
         <p class="tagline">Kandha takraya. Ab toh lafda hoga.</p>
         <button id="start-btn" class="btn btn-primary btn-play" type="button" aria-label="Start lafda">KHELO ▶</button>
-        <p id="home-badge" class="badge"></p>
+        <div id="mode-chips" class="chips modes" role="group" aria-label="Mode"></div>
         <nav id="edition-nav" class="chips" aria-label="Editions"></nav>
-        <p class="hint kbd-hint">A D move · J punch · K throw (hold to set range) · Shift or double-tap to dodge · L weapon · B bhai · E bulao</p>
+        <p id="home-badge" class="badge"></p>
+        <p class="hint kbd-hint solo-hint">A D move · J punch · K throw (hold to set range) · Shift or double-tap to dodge · L weapon · B bhai · E bulao</p>
+        <p class="hint kbd-hint duo-hint">P1: A D move · J punch · K throw · L-Shift dodge · B bhai · E bulao &nbsp;|&nbsp; P2: ← → move · . punch · / throw · ↓ dodge · ' bhai · ; bulao</p>
         <p class="hint rotate-hint">Phone ghuma ke khelo: landscape mein bada lafda.</p>
       </section>
 
@@ -84,6 +86,23 @@
 
       <div id="update-toast" class="toast" role="status" hidden>
         Naya version aaya hai! <button class="btn btn-small" type="button">Refresh</button>
+      </div>
+
+      <div id="touch-duo" class="touch-duo" aria-hidden="true">
+        <div class="duo-pad" data-player="1">
+          <button class="tbtn" data-key="left" type="button" tabindex="-1">◀</button>
+          <button class="tbtn" data-key="right" type="button" tabindex="-1">▶</button>
+          <button class="tbtn dodge" data-key="dodge" type="button" tabindex="-1">DODGE</button>
+          <button class="tbtn" data-key="throw" type="button" tabindex="-1">THROW</button>
+          <button class="tbtn big" data-key="punch" type="button" tabindex="-1">PUNCH</button>
+        </div>
+        <div class="duo-pad p2" data-player="2">
+          <button class="tbtn big" data-key="punch" type="button" tabindex="-1">PUNCH</button>
+          <button class="tbtn" data-key="throw" type="button" tabindex="-1">THROW</button>
+          <button class="tbtn dodge" data-key="dodge" type="button" tabindex="-1">DODGE</button>
+          <button class="tbtn" data-key="left" type="button" tabindex="-1">◀</button>
+          <button class="tbtn" data-key="right" type="button" tabindex="-1">▶</button>
+        </div>
       </div>
 
       <div id="touch-controls" aria-hidden="true">

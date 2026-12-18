@@ -19,6 +19,8 @@ import { cycleWeapon } from './weapons';
 export interface MatchOptions {
   /** Let the AI control the player's side too (demo mode, tests, clip recording). */
   autoplay?: boolean;
+  /** Player 2's input, when side B is played by a person (Dost mode). */
+  input2?: PlayerInput;
 }
 
 /** The classic setup: 2 vs 2 gully fighters in the street. */
@@ -42,6 +44,7 @@ export function createMatch(seed: number, setup: MatchSetup = DEFAULT_SETUP): Ma
     flash: 0,
     intro: { t: 0, variation: makeVariation(rng) },
     controlledId: 0,
+    rivalId: null,
     shake: 0,
     result: null,
     event: null,
@@ -63,11 +66,17 @@ export function createMatch(seed: number, setup: MatchSetup = DEFAULT_SETUP): Ma
     }
   }
   m.controlledId = m.fighters[0].id;
+  if (mode.controllers.B === 'human') m.rivalId = m.fighters.find((f) => f.side === 'B')?.id ?? null;
   // Bots mostly brawl up close; some hang back and throw.
-  for (const f of m.fighters) if (f.id !== m.controlledId) applyStyle(f, rng.chance(BOT_BRAWLER_SHARE) ? 'brawler' : 'thrower');
+  for (const f of m.fighters) if (!isHumanFighter(m, f.id)) applyStyle(f, rng.chance(BOT_BRAWLER_SHARE) ? 'brawler' : 'thrower');
   applyIntro(m);
   return m;
 }
+
+/** True for a fighter a person at this device controls. */
+export const isHumanFighter = (m: Match, id: number): boolean => id === m.controlledId || id === m.rivalId;
+
+const NO_INPUT: PlayerInput = { move: 0, punch: false, throw: false, cycle: false, bhai: false, helper: false, dodge: false, skip: false };
 
 /** Share of bot fighters that brawl rather than throw. */
 const BOT_BRAWLER_SHARE = 0.65;
@@ -123,10 +132,18 @@ function stepFight(m: Match, dt: number, input: PlayerInput, opts: MatchOptions)
     sideAi(m, 'A', dt);
     helperAi(m, 'A', dt);
   }
-  sideAi(m, 'B', dt);
-  helperAi(m, 'B', dt);
+  // A person plays side B: never let the AI act for them, even on a step without input.
+  const p2 = m.rivalId !== null ? (opts.input2 ?? NO_INPUT) : undefined;
+  if (p2) {
+    if (p2.cycle) cycleWeapon(m.sides.B);
+    if (p2.bhai) callBhai(m, 'B');
+    if (p2.helper) callHelper(m, 'B', 'surprise');
+  } else {
+    sideAi(m, 'B', dt);
+    helperAi(m, 'B', dt);
+  }
   // Copy: bhais may join mid-loop.
-  for (const f of [...m.fighters]) updateFighter(m, f, inputFor(m, f, dt, input, autoplay), dt);
+  for (const f of [...m.fighters]) updateFighter(m, f, inputFor(m, f, dt, input, autoplay, p2), dt);
   separate(m);
   updateProjectiles(m, dt);
   updateHelpers(m, dt);

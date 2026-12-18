@@ -46,8 +46,8 @@ test('player can throw and call a bhai with keyboard or touch', async ({ page, i
 
   if (isMobile) {
     await expect(page.locator('#touch-controls')).toBeVisible();
-    await page.locator('[data-key="bhai"]').tap();
-    await page.locator('[data-key="throw"]').tap();
+    await page.locator('#touch-controls [data-key="bhai"]').tap();
+    await page.locator('#touch-controls [data-key="throw"]').tap();
   } else {
     await page.keyboard.press('b');
     await page.keyboard.down('k');
@@ -65,12 +65,12 @@ test('player can dodge and charge a throw', async ({ page, isMobile }) => {
   await expect.poll(() => phase(page)).toBe('fight');
   const hero = () => page.evaluate(() => window.__lafda.stats.hero);
 
-  if (isMobile) await page.locator('[data-key="dodge"]').tap();
+  if (isMobile) await page.locator('#touch-controls [data-key="dodge"]').tap();
   else await page.keyboard.press('Shift');
   await expect.poll(async () => (await hero()).dodgeCd).toBeGreaterThan(0);
 
   // Hold to charge, release to throw. Bots may hit the hero mid-charge (which cancels it), so retry a few times.
-  const throwBtn = page.locator('[data-key="throw"]');
+  const throwBtn = page.locator('#touch-controls [data-key="throw"]');
   const throws = () => page.evaluate(() => window.__lafda.stats.playerThrows);
   let charged = false;
   for (let attempt = 0; attempt < 6 && (await throws()) === 0; attempt++) {

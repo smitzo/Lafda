@@ -16,9 +16,10 @@ export const GULLY = CHARACTERS.register(
   new Character({ id: 'gully', name: 'Gully Boy', blurb: 'Mohalle ka aam ladka', tier: 'regular', names: { A: NAMES_A, B: NAMES_B } }),
 );
 
-MODES.register(
-  new GameMode({ id: 'gang', label: 'Gang', blurb: '2 vs 2, bot dost tere saath', perSide: 2, controllers: { A: 'human', B: 'bot' }, extras: true, pvp: false }),
-);
+/** Modes, in the order the home screen shows them. Akela is the default. */
+MODES.register(new GameMode({ id: 'akela', label: 'Akela', blurb: '1 vs 1 against a bot', perSide: 1, controllers: { A: 'human', B: 'bot' }, extras: true, pvp: false }));
+MODES.register(new GameMode({ id: 'gang', label: 'Gang', blurb: '2 vs 2, a bot on your side', perSide: 2, controllers: { A: 'human', B: 'bot' }, extras: true, pvp: false }));
+MODES.register(new GameMode({ id: 'dost', label: 'Dost', blurb: '1 vs 1 with a friend, same device', perSide: 1, controllers: { A: 'human', B: 'human' }, extras: true, pvp: true }));
 
 /**
  * Edition metadata is tiny and always known (for routes and the home screen). Each edition's stages,

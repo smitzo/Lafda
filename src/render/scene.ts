@@ -45,7 +45,7 @@ export function renderMatch(ctx: CanvasRenderingContext2D, m: Match, view: View,
   drawIncoming(ctx, m.projectiles, m.time);
   const ordered = [...m.fighters].sort((p, q) => p.depth - q.depth);
   for (const f of ordered) {
-    drawFighter(ctx, f, { time: m.time, highlight: m.phase === 'fight' && f.id === m.controlledId, armed: armedWith(m, f)?.item ?? null });
+    drawFighter(ctx, f, { time: m.time, highlight: m.phase === 'fight' && (f.id === m.controlledId || f.id === m.rivalId), armed: armedWith(m, f)?.item ?? null });
     // Riders sit "inside" their bike or auto, so the ride is drawn over them.
     if (f.arrival) drawVehicle(ctx, f.arrival.style, f.x, GROUND_Y + f.depth, f.facing, f.arrival.t);
   }

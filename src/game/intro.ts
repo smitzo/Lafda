@@ -47,7 +47,9 @@ export function indexInSide(m: Match, f: Fighter): number {
 
 export function isBumper(m: Match, f: Fighter): boolean {
   const v = m.intro.variation;
-  return indexInSide(m, f) === (f.side === 'A' ? v.bumperA : v.bumperB);
+  // A 1 vs 1 gang has only one fighter, who is always the one who bumps.
+  const count = m.fighters.filter((o) => o.side === f.side && !o.isBhai).length;
+  return indexInSide(m, f) === Math.min(f.side === 'A' ? v.bumperA : v.bumperB, count - 1);
 }
 
 /** Positions every fighter for the current intro time. Pure function of time and variation. */

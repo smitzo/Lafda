@@ -10,6 +10,7 @@ import { drawWeapon } from './props';
 type Ctx = CanvasRenderingContext2D;
 
 const LABEL: Record<SideId, string> = { A: 'TERI GANG', B: 'UNKI GANG' };
+const DUO_LABEL: Record<SideId, string> = { A: 'P1', B: 'P2' };
 const BAR_W = 340;
 
 /** HUD label: ink text with a paper halo, readable on any stage (bright gully or dark space). */
@@ -40,7 +41,7 @@ function healthBar(ctx: Ctx, m: Match, side: SideId): void {
   ctx.fillStyle = PALETTE.ink;
   ctx.textBaseline = 'bottom';
   ctx.textAlign = side === 'A' ? 'left' : 'right';
-  label(ctx, LABEL[side], side === 'A' ? x : x + BAR_W, y - 3);
+  label(ctx, (m.rivalId !== null ? DUO_LABEL : LABEL)[side], side === 'A' ? x : x + BAR_W, y - 3);
 }
 
 /** Anger meter with a notch and icon at every weapon unlock. */

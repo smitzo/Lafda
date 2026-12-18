@@ -141,7 +141,7 @@ export function rollHelper(m: Match, side: SideId = 'A'): HelperId {
 
 function spawn(m: Match, id: HelperId, side: SideId, offset: number): void {
   const dir: 1 | -1 = side === 'A' ? 1 : -1;
-  const caller = m.fighters.find((f) => f.id === m.controlledId && f.side === side) ?? sideFighters(m, side).find(isActive);
+  const caller = m.fighters.find((f) => (f.id === m.controlledId || f.id === m.rivalId) && f.side === side) ?? sideFighters(m, side).find(isActive);
   const b = HELPERS[id].behaviour;
   const edge = dir === 1 ? -70 - offset : WORLD_W + 70 + offset;
   const h: Helper = { id, side, dir, x: edge, depth: 12 + offset / 4, t: 0, phase: 'enter', hit: [], targetId: null, timer: 0 };
